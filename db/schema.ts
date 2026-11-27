@@ -1,0 +1,24 @@
+import { sqliteTable, text, integer, primaryKey, uniqueIndex } from "drizzle-orm/sqlite-core";
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(), email: text("email").notNull(),
+  name: text("name").notNull(), role: text("role").notNull().default("participant"),
+  createdAt: text("created_at").notNull(),
+});
+export const entries = sqliteTable("entries", {
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  date: text("date").notNull(),
+  planned: integer("planned", { mode: "boolean" }).notNull().default(false),
+  attended: text("attended").notNull().default("unset"),
+  health: text("health").notNull().default(""),
+  comment: text("comment").notNull().default(""),
+  updatedAt: text("updated_at").notNull(),
+}, (table) => [primaryKey({ columns: [table.userId, table.date] })]);
+
+export const guestEntries = sqliteTable("guest_entries", {
+  id: text("id").primaryKey(),
+  date: text("date").notNull(),
+  name: text("name").notNull(),
+  planned: integer("planned", { mode: "boolean" }).notNull().default(true),
+  attended: text("attended").notNull().default("unset"),
+  updatedAt: text("updated_at").notNull(),
+}, (table) => [uniqueIndex("guest_entries_date_name_unique").on(table.date, table.name)]);
