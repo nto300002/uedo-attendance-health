@@ -35,10 +35,7 @@ export function HealthFormFields({
   return (
     <>
       <div className="form-block">
-        <div className="health-label-row">
-          <label>体調（5段階・良い順）</label>
-          <span className="health-hint">3以下は体調不良扱い</span>
-        </div>
+        <label>体調（5段階・良い順）</label>
         <div className="health-score-grid" role="group" aria-label="体調（5段階）">
           {HEALTH_LEVELS.map(level => {
             const chosen = value.healthScore === level.score;
