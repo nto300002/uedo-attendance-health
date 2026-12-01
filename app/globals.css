@@ -64,3 +64,11 @@
 .popover-attendance-section>strong{font-size:13px;display:block;margin-bottom:9px}
 
 @media(max-width:640px){.health-score-btn span{font-size:9px}.health-modal{padding:18px}.manager-alert-badge{font-size:9px;padding:1px 3px}}
+
+/* Uedo atelier background layer (preserves overall UI structure & readability) */
+.app-shell{position:relative;background:linear-gradient(180deg,rgba(246,249,246,.62) 0%,rgba(243,247,244,.70) 100%),url("/atelier-bg.jpg") center/cover fixed no-repeat}
+.topbar{background:rgba(255,255,255,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.calendar-card,.detail-card,.settings-card{background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 12px 38px rgba(23,55,43,.10)}
+.intro h1{text-shadow:0 1px 12px rgba(255,255,255,.75)}
+.intro p:last-child{color:#4d5f59;text-shadow:0 1px 8px rgba(255,255,255,.7)}
+.footer{background:rgba(255,255,255,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#5c6e67}

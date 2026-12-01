@@ -49,8 +49,8 @@ export async function GET(request: Request) {
     : "";
 
   const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${siteTitle}｜Google アカウントでログイン</title><style>
-    body{--accent:#2c5e4f;font-family:system-ui,-apple-system,sans-serif;background:#f4f6f3;color:#1e3a32;min-height:100vh;display:grid;place-items:center;margin:0;padding:20px;box-sizing:border-box}
-    main{background:white;border:1px solid #d9e2dc;border-radius:18px;padding:32px;width:100%;max-width:440px;box-sizing:border-box;box-shadow:0 18px 60px rgba(30,58,50,.10)}
+    body{--accent:#2c5e4f;font-family:system-ui,-apple-system,sans-serif;background:linear-gradient(180deg,rgba(246,249,246,.56) 0%,rgba(243,247,244,.66) 100%),url("/atelier-bg.jpg") center/cover fixed no-repeat;color:#1e3a32;min-height:100vh;display:grid;place-items:center;margin:0;padding:20px;box-sizing:border-box}
+    main{background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #d9e2dc;border-radius:18px;padding:32px;width:100%;max-width:440px;box-sizing:border-box;box-shadow:0 18px 60px rgba(30,58,50,.14)}
     .site-brand{display:flex;align-items:center;gap:12px;padding-bottom:20px;margin-bottom:22px;border-bottom:1px solid #e7ece8}
     .brand-mark{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--accent);color:white;font-weight:800;font-size:1.1rem}
     .site-title{font-weight:800;font-size:1.1rem}
