@@ -78,7 +78,7 @@ export async function DELETE(request: NextRequest) {
   if (target.userId) {
     await db.batch(dates.flatMap(date => [
       db.prepare("UPDATE entries SET planned=0,attended='unset',updated_at=? WHERE user_id=? AND date=?").bind(new Date().toISOString(), target.userId, date),
-      db.prepare("DELETE FROM entries WHERE user_id=? AND date=? AND health='' AND comment='' AND planned=0 AND attended='unset'").bind(target.userId, date),
+      db.prepare("DELETE FROM entries WHERE user_id=? AND date=? AND health='' AND health_score IS NULL AND symptom_category='' AND symptom_detail='' AND wants_interview=0 AND comment='' AND planned=0 AND attended='unset'").bind(target.userId, date),
     ]));
   } else if (target.guestId) {
     await db.prepare("DELETE FROM guest_entries WHERE id=? AND date=?").bind(target.guestId, dates[0]).run();

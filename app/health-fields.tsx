@@ -1,0 +1,200 @@
+"use client";
+import { useEffect } from "react";
+import { HeartPulse, X } from "lucide-react";
+import { HEALTH_LEVELS, SYMPTOM_OPTIONS } from "@/lib/health";
+
+export type HealthDraft = {
+  healthScore: number | null;
+  symptomCategory: string;
+  symptomDetail: string;
+  wantsInterview: boolean;
+};
+
+export const emptyHealthDraft: HealthDraft = {
+  healthScore: null,
+  symptomCategory: "",
+  symptomDetail: "",
+  wantsInterview: false,
+};
+
+export function HealthFormFields({
+  value,
+  onChange,
+  disabled = false,
+  allowClearScore = false,
+  idPrefix = "health",
+}: {
+  value: HealthDraft;
+  onChange: (next: HealthDraft) => void;
+  disabled?: boolean;
+  allowClearScore?: boolean;
+  idPrefix?: string;
+}) {
+  return (
+    <>
+      <div className="form-block">
+        <div className="health-label-row">
+          <label>体調（5段階・良い順）</label>
+          <span className="health-hint">3以下は体調不良扱い</span>
+        </div>
+        <div className="health-score-grid" role="group" aria-label="体調（5段階）">
+          {HEALTH_LEVELS.map(level => {
+            const chosen = value.healthScore === level.score;
+            return (
+              <button
+                key={level.score}
+                type="button"
+                className={`health-score-btn ${chosen ? "chosen" : ""} ${level.unhealthy ? "unhealthy" : "good"}`}
+                aria-pressed={chosen}
+                disabled={disabled}
+                onClick={() =>
+                  onChange({
+                    ...value,
+                    healthScore: allowClearScore && chosen ? null : level.score,
+                  })
+                }
+              >
+                <strong>{level.score}</strong>
+                <span>{level.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="form-block">
+        <label htmlFor={`${idPrefix}-symptom`}>不調の内容・原因（任意）</label>
+        <select
+          id={`${idPrefix}-symptom`}
+          value={value.symptomCategory}
+          onChange={e => onChange({ ...value, symptomCategory: e.target.value })}
+          disabled={disabled}
+        >
+          <option value="">（選択なし）</option>
+          {SYMPTOM_OPTIONS.map(option => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="form-block">
+        <label htmlFor={`${idPrefix}-symptom-detail`}>不調の詳細・備考（任意）</label>
+        <textarea
+          id={`${idPrefix}-symptom-detail`}
+          value={value.symptomDetail}
+          onChange={e => onChange({ ...value, symptomDetail: e.target.value })}
+          disabled={disabled}
+          maxLength={500}
+          rows={3}
+          placeholder="複合する症状や具体的な原因（天候、睡眠、ストレスなど）があれば記入できます（体調5・4でも入力可）"
+        />
+      </div>
+
+      <div className="form-block">
+        <label className={`interview-check ${value.wantsInterview ? "checked" : ""}`}>
+          <input
+            type="checkbox"
+            checked={value.wantsInterview}
+            onChange={e => onChange({ ...value, wantsInterview: e.target.checked })}
+            disabled={disabled}
+          />
+          <span>
+            <b>職員・管理者との面談を希望する</b>
+            <small>相談したいことがある場合はチェックしてください</small>
+          </span>
+        </label>
+      </div>
+    </>
+  );
+}
+
+export function TodayHealthModal({
+  open,
+  dateLabel,
+  value,
+  busy,
+  onChange,
+  onSave,
+  onClose,
+}: {
+  open: boolean;
+  dateLabel: string;
+  value: HealthDraft;
+  busy: boolean;
+  onChange: (next: HealthDraft) => void;
+  onSave: () => void;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !busy) onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, busy, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="health-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="today-health-modal-title"
+      onClick={e => {
+        if (e.target === e.currentTarget && !busy) onClose();
+      }}
+    >
+      <div className="health-modal">
+        <div className="health-modal-header">
+          <div className="health-modal-title">
+            <div className="heading-icon green">
+              <HeartPulse size={21} />
+            </div>
+            <div>
+              <span className="section-label">TODAY&apos;S HEALTH CHECK-IN</span>
+              <h2 id="today-health-modal-title">今日の体調を入力</h2>
+              <p className="health-modal-date">{dateLabel}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={onClose}
+            disabled={busy}
+            aria-label="閉じる"
+          >
+            <X size={19} />
+          </button>
+        </div>
+
+        <div className="health-modal-body">
+          <HealthFormFields
+            value={value}
+            onChange={onChange}
+            disabled={busy}
+            allowClearScore={false}
+            idPrefix="modal-health"
+          />
+        </div>
+
+        <div className="health-modal-actions">
+          <button type="button" className="secondary-button" onClick={onClose} disabled={busy}>
+            キャンセル
+          </button>
+          <button
+            type="button"
+            className="save-button"
+            onClick={onSave}
+            disabled={busy || value.healthScore == null}
+          >
+            {busy ? "保存中…" : "今日の体調を保存"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

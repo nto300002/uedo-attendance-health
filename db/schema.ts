@@ -10,6 +10,10 @@ export const entries = sqliteTable("entries", {
   planned: integer("planned", { mode: "boolean" }).notNull().default(false),
   attended: text("attended").notNull().default("unset"),
   health: text("health").notNull().default(""),
+  healthScore: integer("health_score"),
+  symptomCategory: text("symptom_category").notNull().default(""),
+  symptomDetail: text("symptom_detail").notNull().default(""),
+  wantsInterview: integer("wants_interview").notNull().default(0),
   comment: text("comment").notNull().default(""),
   updatedAt: text("updated_at").notNull(),
 }, (table) => [primaryKey({ columns: [table.userId, table.date] })]);

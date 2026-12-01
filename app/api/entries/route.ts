@@ -1,25 +1,144 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { database, getCurrentUser } from "../../server";
+import { healthScoreToLabel, SYMPTOM_OPTIONS } from "@/lib/health";
+
+const VALID_SYMPTOMS = new Set<string>(["", ...SYMPTOM_OPTIONS]);
+
+function isValidDate(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0, 10) === value
+  );
+}
+
+function parseHealthFields(body: Record<string, unknown>, requireScore: boolean) {
+  const rawScore = body.healthScore;
+  let healthScore: number | null = null;
+  if (rawScore === null || rawScore === undefined || rawScore === "") {
+    if (requireScore) return null;
+    healthScore = null;
+  } else if (typeof rawScore === "number" && Number.isInteger(rawScore) && rawScore >= 1 && rawScore <= 5) {
+    healthScore = rawScore;
+  } else {
+    return null;
+  }
+
+  const symptomCategory = typeof body.symptomCategory === "string" ? body.symptomCategory.trim() : "";
+  if (!VALID_SYMPTOMS.has(symptomCategory)) return null;
+
+  const symptomDetail = typeof body.symptomDetail === "string" ? body.symptomDetail.trim() : "";
+  if (symptomDetail.length > 500) return null;
+
+  const wantsInterview = body.wantsInterview === true ? 1 : body.wantsInterview === false || body.wantsInterview === undefined ? 0 : null;
+  if (wantsInterview === null) return null;
+
+  return {
+    healthScore,
+    healthLabel: healthScoreToLabel(healthScore),
+    symptomCategory,
+    symptomDetail,
+    wantsInterview,
+  };
+}
+
 export async function PUT(request: NextRequest) {
   const identity = await getChatGPTUser();
   if (!identity) return NextResponse.json({ error: "ログインが必要です" }, { status: 401 });
   const me = await getCurrentUser(identity);
-  const body = await request.json().catch(() => null) as Record<string, any> | null;
-  if (!body || typeof body.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.date) || !Number.isFinite(Date.parse(body.date)) || new Date(body.date).toISOString().slice(0,10) !== body.date ||
-      typeof body.planned !== "boolean" || !["unset","yes","no"].includes(body.attended) ||
-      typeof body.health !== "string" || body.health.length > 50 ||
-      typeof body.comment !== "string" || body.comment.length > 1000)
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (
+    !body ||
+    !isValidDate(body.date) ||
+    typeof body.planned !== "boolean" ||
+    !["unset", "yes", "no"].includes(String(body.attended)) ||
+    typeof body.comment !== "string" ||
+    body.comment.length > 1000
+  ) {
     return NextResponse.json({ error: "入力内容を確認してください" }, { status: 400 });
-  await database().prepare("INSERT INTO entries (user_id,date,planned,attended,health,comment,updated_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id,date) DO UPDATE SET planned=excluded.planned,attended=excluded.attended,health=excluded.health,comment=excluded.comment,updated_at=excluded.updated_at").bind(me.id, body.date, body.planned ? 1 : 0, body.attended, body.health.trim(), body.comment.trim(), new Date().toISOString()).run();
+  }
+  const health = parseHealthFields(body, false);
+  if (!health) return NextResponse.json({ error: "体調の入力内容を確認してください" }, { status: 400 });
+
+  await database()
+    .prepare(
+      `INSERT INTO entries (user_id, date, planned, attended, health, health_score, symptom_category, symptom_detail, wants_interview, comment, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, date) DO UPDATE SET
+         planned = excluded.planned,
+         attended = excluded.attended,
+         health = excluded.health,
+         health_score = excluded.health_score,
+         symptom_category = excluded.symptom_category,
+         symptom_detail = excluded.symptom_detail,
+         wants_interview = excluded.wants_interview,
+         comment = excluded.comment,
+         updated_at = excluded.updated_at`,
+    )
+    .bind(
+      me.id,
+      body.date,
+      body.planned ? 1 : 0,
+      String(body.attended),
+      health.healthLabel,
+      health.healthScore,
+      health.symptomCategory,
+      health.symptomDetail,
+      health.wantsInterview,
+      body.comment.trim(),
+      new Date().toISOString(),
+    )
+    .run();
   return NextResponse.json({ ok: true });
 }
+
+export async function PATCH(request: NextRequest) {
+  const identity = await getChatGPTUser();
+  if (!identity) return NextResponse.json({ error: "ログインが必要です" }, { status: 401 });
+  const me = await getCurrentUser(identity);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body || !isValidDate(body.date)) {
+    return NextResponse.json({ error: "日付が不正です" }, { status: 400 });
+  }
+  const health = parseHealthFields(body, true);
+  if (!health) {
+    return NextResponse.json({ error: "体調（5段階）を選択し、入力内容を確認してください" }, { status: 400 });
+  }
+
+  await database()
+    .prepare(
+      `INSERT INTO entries (user_id, date, planned, attended, health, health_score, symptom_category, symptom_detail, wants_interview, comment, updated_at)
+       VALUES (?, ?, 0, 'unset', ?, ?, ?, ?, ?, '', ?)
+       ON CONFLICT(user_id, date) DO UPDATE SET
+         health = excluded.health,
+         health_score = excluded.health_score,
+         symptom_category = excluded.symptom_category,
+         symptom_detail = excluded.symptom_detail,
+         wants_interview = excluded.wants_interview,
+         updated_at = excluded.updated_at`,
+    )
+    .bind(
+      me.id,
+      body.date,
+      health.healthLabel,
+      health.healthScore,
+      health.symptomCategory,
+      health.symptomDetail,
+      health.wantsInterview,
+      new Date().toISOString(),
+    )
+    .run();
+  return NextResponse.json({ ok: true });
+}
+
 export async function DELETE(request: NextRequest) {
   const identity = await getChatGPTUser();
   if (!identity) return NextResponse.json({ error: "ログインが必要です" }, { status: 401 });
   const me = await getCurrentUser(identity);
   const date = request.nextUrl.searchParams.get("date") ?? "";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ error: "日付が不正です" }, { status: 400 });
+  if (!isValidDate(date)) return NextResponse.json({ error: "日付が不正です" }, { status: 400 });
   await database().prepare("DELETE FROM entries WHERE user_id=? AND date=?").bind(me.id, date).run();
   return NextResponse.json({ ok: true });
 }

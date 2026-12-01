@@ -1,5 +1,5 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getActiveSession } from "@/lib/app-session";
 
 export type ChatGPTUser = {
   userId: string;
@@ -8,58 +8,43 @@ export type ChatGPTUser = {
   fullName: string | null;
 };
 
-const USER_ID_HEADER = "oai-authenticated-user-id";
-const USER_EMAIL_HEADER = "oai-authenticated-user-email";
-const USER_FULL_NAME_HEADER = "oai-authenticated-user-full-name";
-const USER_FULL_NAME_ENCODING_HEADER =
-  "oai-authenticated-user-full-name-encoding";
-const PERCENT_ENCODED_UTF8 = "percent-encoded-utf-8";
-const SIGN_IN_PATH = "/signin-with-chatgpt";
-const SIGN_OUT_PATH = "/signout-with-chatgpt";
-const CALLBACK_PATH = "/callback";
-
 export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
-  const requestHeaders = await headers();
-  const userId = requestHeaders.get(USER_ID_HEADER);
-  const email = requestHeaders.get(USER_EMAIL_HEADER);
-  if (!userId || !email) return null;
-
-  const encodedFullName = requestHeaders.get(USER_FULL_NAME_HEADER);
+  const session = await getActiveSession();
+  if (!session) return null;
   const fullName =
-    encodedFullName &&
-    requestHeaders.get(USER_FULL_NAME_ENCODING_HEADER) === PERCENT_ENCODED_UTF8
-      ? safeDecodeURIComponent(encodedFullName)
-      : null;
-
+    session.displayName && session.displayName !== session.email ? session.displayName : null;
   return {
-    userId,
-    displayName: fullName ?? email,
-    email,
+    userId: session.userId,
+    displayName: session.displayName || session.email || session.userId,
+    email: session.email,
     fullName,
   };
 }
 
-export async function requireChatGPTUser(
-  returnTo: string,
-): Promise<ChatGPTUser> {
+export async function requireChatGPTUser(returnTo: string): Promise<ChatGPTUser> {
   const user = await getChatGPTUser();
   if (user) return user;
+  redirect(appSessionPath(returnTo));
+}
 
-  redirect(chatGPTSignInPath(returnTo));
+export function appSessionPath(returnTo: string): string {
+  return `/session?return_to=${encodeURIComponent(safeRelativeReturnPath(returnTo))}`;
+}
+
+export function googleSignInPath(returnTo: string): string {
+  return `/auth/google?return_to=${encodeURIComponent(safeRelativeReturnPath(returnTo))}`;
 }
 
 export function chatGPTSignInPath(returnTo: string): string {
-  const safeReturnTo = safeRelativeReturnPath(returnTo);
-  return `${SIGN_IN_PATH}?return_to=${encodeURIComponent(safeReturnTo)}`;
+  return appSessionPath(returnTo);
 }
 
-export function chatGPTSignOutPath(returnTo = "/"): string {
-  const safeReturnTo = safeRelativeReturnPath(returnTo);
-  return `${SIGN_OUT_PATH}?return_to=${encodeURIComponent(safeReturnTo)}`;
+export function chatGPTSignOutPath(_returnTo = "/"): string {
+  return "/auth/logout";
 }
 
-function safeRelativeReturnPath(value: string): string {
-  if (!value.startsWith("/") || value.startsWith("//")) return "/";
+export function safeRelativeReturnPath(value: string): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/";
 
   let url: URL;
   try {
@@ -68,23 +53,18 @@ function safeRelativeReturnPath(value: string): string {
     return "/";
   }
   if (url.origin !== "https://app.local") return "/";
-  if (isReservedAuthPath(url.pathname)) return "/";
+  if (
+    url.pathname === "/signin-with-chatgpt" ||
+    url.pathname === "/signout-with-chatgpt" ||
+    url.pathname === "/callback" ||
+    url.pathname === "/session" ||
+    url.pathname.startsWith("/session/") ||
+    url.pathname === "/auth" ||
+    url.pathname.startsWith("/auth/") ||
+    url.pathname.startsWith("/api/")
+  ) {
+    return "/";
+  }
 
   return `${url.pathname}${url.search}${url.hash}`;
-}
-
-function isReservedAuthPath(pathname: string): boolean {
-  return (
-    pathname === SIGN_IN_PATH ||
-    pathname === SIGN_OUT_PATH ||
-    pathname === CALLBACK_PATH
-  );
-}
-
-function safeDecodeURIComponent(value: string): string | null {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return null;
-  }
 }

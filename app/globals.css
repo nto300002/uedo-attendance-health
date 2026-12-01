@@ -11,3 +11,56 @@
 .manager-grid{grid-template-columns:minmax(0,1.25fr) minmax(350px,.75fr)}
 .manager-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f4f9f6;border:1px solid #e2eee7;border-radius:11px;padding:10px 12px;margin:0 0 18px}.all-users-label{display:flex;align-items:center;gap:7px;color:#3c6e58;font-size:13px;font-weight:700}.manager-toolbar-actions{display:flex;gap:7px}.mode-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #d7e9dc;border-radius:8px;background:#fff;color:#36745a;min-height:34px;padding:0 9px;font-size:12px;font-weight:700}.mode-button.active{background:#228d68;color:#fff;border-color:#228d68}.bulk-hint{margin:0 0 14px;font-size:13px;color:#637b6d}.manager-calendar-grid{gap:5px}.manager-day{height:76px;min-width:0;position:relative;border:1px solid transparent;border-radius:11px;padding:4px 4px 3px;background:#fff}.manager-day:hover{background:#f4faf6;z-index:3}.manager-day.selected{background:#e6f5ec;border-color:#9bd5b8}.manager-day.today .manager-day-button>span{text-decoration:underline;text-decoration-color:#38a978;text-decoration-thickness:2px;text-underline-offset:4px}.manager-day-button{width:100%;height:25px;border:0;background:transparent;color:#2b3c38;display:flex;justify-content:center;align-items:center;position:relative;font-size:15px;font-weight:700}.manager-day.selected .manager-day-button{color:#147750}.pick-indicator{position:absolute;right:2px;top:2px;width:16px;height:16px;border:1px solid #98cbb0;border-radius:4px;font-size:11px;font-style:normal;line-height:14px;color:#248c66}.day-name-scroll{height:39px;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:thin;scrollbar-color:#b8c6be transparent;mask-image:linear-gradient(to bottom,#000 70%,#777 91%,transparent 100%)}.manager-day:hover .day-name-scroll,.manager-day:focus-within .day-name-scroll{mask-image:none}.day-name{display:flex;align-items:center;gap:3px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#347a59;font-size:11px;line-height:17px}.day-name i{width:5px;height:5px;background:#46b887;border-radius:50%;flex:none}.day-name.attended{color:#4274ad}.day-name.attended i{background:#4f85c8}.day-name.absent{color:#8c9092}.day-name.absent i{background:#9da7a4}.absence-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#9da7a4}.day-popover{display:none;position:absolute;z-index:10;top:calc(100% - 4px);left:0;width:min(305px,80vw);max-height:300px;overflow:auto;background:#fff;border:1px solid #dbe8df;border-radius:12px;box-shadow:0 14px 35px #17372b30;padding:12px;color:#254238}.manager-day:nth-child(7n+6) .day-popover,.manager-day:nth-child(7n+7) .day-popover{left:auto;right:0}.manager-day:hover .day-popover,.manager-day:focus-within .day-popover{display:block}.day-popover>strong{font-size:13px;display:block;margin-bottom:9px}.popover-list{display:grid;gap:6px}.popover-row{border-top:1px solid #edf1ee;padding-top:7px}.popover-person{display:flex;justify-content:space-between;gap:8px;align-items:center}.popover-person b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.popover-person small{font-size:10px;color:#85938a;white-space:nowrap}.popover-actions{display:flex;gap:5px;margin-top:6px}.popover-actions select,.popover-actions button{min-height:28px;border:1px solid #dce9e0;background:#fff;border-radius:6px;font-size:11px;color:#426d57}.popover-actions select{flex:1;min-width:0;padding:0 4px}.popover-actions button{padding:0 7px;display:grid;place-items:center}.selected-date-box{background:#f4f9f6;border:1px solid #e1eee6;border-radius:10px;padding:12px 14px;margin-bottom:22px;color:#2f6c4d}.selected-date-box b{font-size:14px}.selected-date-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:91px;overflow:auto}.selected-date-list span{background:#e7f3ea;border-radius:6px;padding:4px 6px;font-size:11px}.form-block .text-input{width:100%;border:1px solid #dfe8e3;border-radius:10px;background:#fff;color:#263f33;padding:12px 14px;outline:none}.form-block .text-input:focus{border-color:#6dc69c;box-shadow:0 0 0 3px #e5f7ec}.selected-attendance{border-top:1px solid #edf1ef;margin-top:25px;padding-top:17px}.selected-attendance h3{font-size:14px;margin:0 0 10px}.selected-attendance button{display:flex;align-items:center;gap:8px;width:100%;background:#f7faf8;border:1px solid #e5eee8;border-radius:8px;margin-top:6px;padding:9px 10px;text-align:left;color:#3e6350;font-size:13px}.selected-attendance button span{flex:1}.selected-attendance button small{color:#739280}
 @media(max-width:960px){.manager-grid{grid-template-columns:1fr}}@media(max-width:640px){.manager-toolbar{align-items:stretch;flex-direction:column}.manager-toolbar-actions{justify-content:flex-start}.manager-calendar-grid{gap:2px}.manager-day{height:62px;padding:2px 1px}.manager-day-button{height:23px;font-size:13px}.day-name-scroll{height:31px}.day-name{font-size:9px;line-height:13px}.day-name i{width:4px;height:4px}.day-popover{width:min(275px,85vw)}}
+
+/* Health check-in 5-level selector, modal, floating action button, and manager alert popover */
+.main.with-floating-bar{padding-bottom:124px}
+.health-label-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+.health-label-row label{margin-bottom:0}
+.health-hint{font-size:11px;color:#b45309;font-weight:700}
+.health-score-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.health-score-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:9px 4px;border:1px solid #dfe8e3;border-radius:10px;background:#fff;color:#475e56;transition:background .15s,border-color .15s,color .15s}
+.health-score-btn strong{font-size:16px;line-height:1.1}
+.health-score-btn span{font-size:10px;font-weight:700;white-space:nowrap}
+.health-score-btn:hover:not(:disabled){background:#f2f8f5;border-color:#9bd5b8}
+.health-score-btn.good.chosen{background:#e7f6ee;border-color:#218e68;color:#106f4e;box-shadow:0 0 0 2px #d7f1e3}
+.health-score-btn.unhealthy.chosen{background:#fff4e6;border-color:#d97706;color:#9a3412;box-shadow:0 0 0 2px #fde68a}
+.interview-check{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid #dfe8e3;border-radius:10px;background:#f8fbf9;cursor:pointer}
+.interview-check.checked{background:#fef6ec;border-color:#f59e0b}
+.interview-check input{margin-top:3px;width:17px;height:17px;accent-color:#d97706;flex:none}
+.interview-check b{display:block;font-size:13px;color:#263f33}
+.interview-check small{display:block;font-size:11px;color:#6c7f77;margin-top:2px;font-weight:400}
+
+.floating-health-bar{position:fixed;left:0;right:0;bottom:20px;z-index:15;display:flex;justify-content:center;pointer-events:none;padding:0 16px}
+.manager-day:hover,.manager-day:focus-within{z-index:25}
+.day-popover{z-index:30}
+.floating-health-btn{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 24px;border:0;border-radius:999px;background:#1e8a64;color:#fff;font-size:15px;font-weight:800;box-shadow:0 12px 32px rgba(20,94,68,.32);transition:transform .15s,background .15s}
+.floating-health-btn:hover{background:#167653;transform:translateY(-1px)}
+
+.health-modal-backdrop{position:fixed;inset:0;z-index:50;background:rgba(16,32,27,.48);display:grid;place-items:center;padding:16px}
+.health-modal{width:min(520px,100%);max-height:90vh;overflow-y:auto;background:#fff;border:1px solid #dfe8e3;border-radius:20px;box-shadow:0 24px 60px rgba(15,35,28,.28);padding:24px}
+.health-modal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid #edf1ef;margin-bottom:20px}
+.health-modal-title{display:flex;align-items:center;gap:12px}
+.health-modal-title h2{font-size:20px;margin:4px 0 2px}
+.health-modal-date{margin:0;font-size:13px;color:#6d8078}
+.health-modal-actions{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:8px}
+.health-modal-actions .secondary-button{justify-content:center;height:47px}
+
+.manager-alert-badge{position:absolute;right:2px;top:1px;font-size:11px;line-height:1;font-weight:800;color:#b45309;background:#fef3c7;border:1px solid #fcd34d;border-radius:999px;padding:2px 4px}
+.manager-alert-badge.shifted{right:20px}
+.manager-day.has-alert{border-color:#fde68a}
+.popover-alerts{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #e6eee9}
+.popover-alerts-title{display:block;font-size:12px;color:#9a3412;margin-bottom:8px}
+.popover-alert-list{display:grid;gap:7px}
+.popover-alert-card{background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:8px 10px}
+.popover-alert-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.popover-alert-head b{font-size:12px;color:#1f332c}
+.popover-alert-badges{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.score-pill{font-size:10px;font-weight:800;border-radius:999px;padding:2px 7px}
+.score-pill.unhealthy{background:#fee2e2;color:#991b1b}
+.score-pill.good{background:#dcfce7;color:#166534}
+.interview-pill{font-size:10px;font-weight:800;border-radius:999px;padding:2px 7px;background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
+.popover-alert-category{font-size:11px;font-weight:700;color:#7c2d12;margin-top:5px}
+.popover-alert-detail{font-size:11px;color:#52463a;margin:4px 0 0;line-height:1.45;white-space:pre-wrap}
+.popover-attendance-section>strong{font-size:13px;display:block;margin-bottom:9px}
+
+@media(max-width:640px){.health-score-btn span{font-size:9px}.health-modal{padding:18px}.manager-alert-badge{font-size:9px;padding:1px 3px}}
