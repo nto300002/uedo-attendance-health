@@ -26,7 +26,9 @@ function parseHealthFields(body: Record<string, unknown>, requireScore: boolean)
     return null;
   }
 
-  const symptomCategory = typeof body.symptomCategory === "string" ? body.symptomCategory.trim() : "";
+  const isUnhealthy = healthScore !== null && healthScore <= 3;
+  const rawSymptomCategory = typeof body.symptomCategory === "string" ? body.symptomCategory.trim() : "";
+  const symptomCategory = isUnhealthy ? rawSymptomCategory : "";
   if (!VALID_SYMPTOMS.has(symptomCategory)) return null;
 
   const symptomDetail = typeof body.symptomDetail === "string" ? body.symptomDetail.trim() : "";
@@ -139,6 +141,23 @@ export async function DELETE(request: NextRequest) {
   const me = await getCurrentUser(identity);
   const date = request.nextUrl.searchParams.get("date") ?? "";
   if (!isValidDate(date)) return NextResponse.json({ error: "日付が不正です" }, { status: 400 });
-  await database().prepare("DELETE FROM entries WHERE user_id=? AND date=?").bind(me.id, date).run();
+  const scope = request.nextUrl.searchParams.get("scope");
+  const db = database();
+  if (scope === "health") {
+    await db.batch([
+      db
+        .prepare(
+          "UPDATE entries SET health='', health_score=NULL, symptom_category='', symptom_detail='', wants_interview=0, updated_at=? WHERE user_id=? AND date=?",
+        )
+        .bind(new Date().toISOString(), me.id, date),
+      db
+        .prepare(
+          "DELETE FROM entries WHERE user_id=? AND date=? AND health='' AND health_score IS NULL AND symptom_category='' AND symptom_detail='' AND wants_interview=0 AND comment='' AND planned=0 AND attended='unset'",
+        )
+        .bind(me.id, date),
+    ]);
+    return NextResponse.json({ ok: true });
+  }
+  await db.prepare("DELETE FROM entries WHERE user_id=? AND date=?").bind(me.id, date).run();
   return NextResponse.json({ ok: true });
 }

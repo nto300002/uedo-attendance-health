@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
-import { HeartPulse, X } from "lucide-react";
-import { HEALTH_LEVELS, SYMPTOM_OPTIONS } from "@/lib/health";
+import { HeartPulse, Trash2, X } from "lucide-react";
+import { HEALTH_LEVELS, SYMPTOM_OPTIONS, isUnhealthyScore } from "@/lib/health";
 
 export type HealthDraft = {
   healthScore: number | null;
@@ -30,6 +30,8 @@ export function HealthFormFields({
   allowClearScore?: boolean;
   idPrefix?: string;
 }) {
+  const showSymptomDropdown = isUnhealthyScore(value.healthScore);
+
   return (
     <>
       <div className="form-block">
@@ -47,12 +49,14 @@ export function HealthFormFields({
                 className={`health-score-btn ${chosen ? "chosen" : ""} ${level.unhealthy ? "unhealthy" : "good"}`}
                 aria-pressed={chosen}
                 disabled={disabled}
-                onClick={() =>
+                onClick={() => {
+                  const nextScore = allowClearScore && chosen ? null : level.score;
                   onChange({
                     ...value,
-                    healthScore: allowClearScore && chosen ? null : level.score,
-                  })
-                }
+                    healthScore: nextScore,
+                    symptomCategory: isUnhealthyScore(nextScore) ? value.symptomCategory : "",
+                  });
+                }}
               >
                 <strong>{level.score}</strong>
                 <span>{level.label}</span>
@@ -62,25 +66,29 @@ export function HealthFormFields({
         </div>
       </div>
 
-      <div className="form-block">
-        <label htmlFor={`${idPrefix}-symptom`}>不調の内容・原因（任意）</label>
-        <select
-          id={`${idPrefix}-symptom`}
-          value={value.symptomCategory}
-          onChange={e => onChange({ ...value, symptomCategory: e.target.value })}
-          disabled={disabled}
-        >
-          <option value="">（選択なし）</option>
-          {SYMPTOM_OPTIONS.map(option => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-      </div>
+      {showSymptomDropdown && (
+        <div className="form-block">
+          <label htmlFor={`${idPrefix}-symptom`}>不調の原因・症状（任意）</label>
+          <select
+            id={`${idPrefix}-symptom`}
+            value={value.symptomCategory}
+            onChange={e => onChange({ ...value, symptomCategory: e.target.value })}
+            disabled={disabled}
+          >
+            <option value="">（選択なし）</option>
+            {SYMPTOM_OPTIONS.map(option => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <div className="form-block">
-        <label htmlFor={`${idPrefix}-symptom-detail`}>不調の詳細・備考（任意）</label>
+        <label htmlFor={`${idPrefix}-symptom-detail`}>
+          {showSymptomDropdown ? "不調の詳細・備考（任意）" : "備考（自由記述・任意）"}
+        </label>
         <textarea
           id={`${idPrefix}-symptom-detail`}
           value={value.symptomDetail}
@@ -88,7 +96,11 @@ export function HealthFormFields({
           disabled={disabled}
           maxLength={500}
           rows={3}
-          placeholder="複合する症状や具体的な原因（天候、睡眠、ストレスなど）があれば記入できます（体調5・4でも入力可）"
+          placeholder={
+            showSymptomDropdown
+              ? "具体的な症状や原因（天候、睡眠、ストレスなど）があれば記入できます"
+              : "体調メモや伝えておきたいことがあれば自由に記入できます"
+          }
         />
       </div>
 
@@ -115,16 +127,20 @@ export function TodayHealthModal({
   dateLabel,
   value,
   busy,
+  canDelete = false,
   onChange,
   onSave,
+  onDelete,
   onClose,
 }: {
   open: boolean;
   dateLabel: string;
   value: HealthDraft;
   busy: boolean;
+  canDelete?: boolean;
   onChange: (next: HealthDraft) => void;
   onSave: () => void;
+  onDelete?: () => void;
   onClose: () => void;
 }) {
   useEffect(() => {
@@ -194,6 +210,14 @@ export function TodayHealthModal({
             {busy ? "保存中…" : "今日の体調を保存"}
           </button>
         </div>
+        {canDelete && onDelete && (
+          <div className="health-modal-delete-row">
+            <button type="button" className="modal-delete-btn" onClick={onDelete} disabled={busy}>
+              <Trash2 size={15} />
+              <span>今日の体調を削除する</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

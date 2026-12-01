@@ -34,12 +34,7 @@ export async function GET(request: NextRequest) {
          FROM entries e
          JOIN users u ON u.id = e.user_id
          WHERE e.date LIKE ?
-           AND (
-             (e.health_score IS NOT NULL AND e.health_score <= 3)
-             OR e.symptom_category != ''
-             OR e.symptom_detail != ''
-             OR e.wants_interview = 1
-           )
+           AND (e.health_score IS NOT NULL OR e.wants_interview = 1)
          ORDER BY e.date ASC, COALESCE(e.health_score, 99) ASC, u.name ASC`,
       )
       .bind(month + "-%")

@@ -183,6 +183,25 @@ export default function Dashboard({ initialUser, signOutPath }: { initialUser: A
     }
   }
 
+  async function removeHealth(targetDate: string) {
+    if (!confirm(`${formatDate(targetDate)}の体調記録を削除しますか？（通所予定・出席状況は残ります）`)) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await fetch(`/api/entries?date=${targetDate}&scope=health`, { method: "DELETE" });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error || "削除に失敗しました");
+      if (targetDate === todayKey) setTodayEntry(null);
+      setModalOpen(false);
+      await loadData();
+      setMessage("体調の記録を削除しました");
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function remove() {
     if (!confirm(`${formatDate(selected)}の記録を削除しますか？`)) return;
     setBusy(true);
@@ -421,7 +440,12 @@ export default function Dashboard({ initialUser, signOutPath }: { initialUser: A
               {viewingSelf && (
                 <div className="form-actions">
                   <button className="save-button" onClick={save} disabled={busy}>{busy ? "保存中…" : "この日の内容を保存"}</button>
-                  {entry && <button className="delete-button" onClick={remove} disabled={busy}>記録を削除</button>}
+                  {entry?.health_score != null && (
+                    <button type="button" className="delete-button" onClick={() => removeHealth(selected)} disabled={busy}>
+                      体調の記録のみ削除
+                    </button>
+                  )}
+                  {entry && <button className="delete-button" onClick={remove} disabled={busy}>この日の全記録を削除</button>}
                 </div>
               )}
             </section>
@@ -441,8 +465,10 @@ export default function Dashboard({ initialUser, signOutPath }: { initialUser: A
         dateLabel={formatDate(todayKey)}
         value={modalDraft}
         busy={busy}
+        canDelete={todayRecorded}
         onChange={setModalDraft}
         onSave={saveTodayHealth}
+        onDelete={() => removeHealth(todayKey)}
         onClose={() => setModalOpen(false)}
       />
       <footer className="footer">上土出席体調管理アプリ <span>毎日の記録を大切に。</span></footer>
