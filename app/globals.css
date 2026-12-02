@@ -207,3 +207,10 @@
 .kiosk-pin-config-row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px}
 .kiosk-pin-config-row .text-input{border:1px solid #e5d8b8;border-radius:10px;background:#fff;color:#263f33;padding:10px 12px;outline:none}
 @media(max-width:640px){.kiosk-pin-config-row{grid-template-columns:1fr}}
+
+/* Always-visible speech-bubble tooltip above 利用者登録・設定 button */
+.manager-toolbar{margin-top:26px}
+.setting-btn-wrap{position:relative;display:inline-flex;align-items:center}
+.setting-always-tooltip{position:absolute;bottom:calc(100% + 8px);right:0;background:#1c7554;color:#fff;font-size:11px;font-weight:700;line-height:1.2;padding:5px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 6px 16px rgba(20,76,56,.22);pointer-events:none;z-index:5}
+.setting-always-tooltip::after{content:"";position:absolute;top:100%;right:22px;border:5px solid transparent;border-top-color:#1c7554}
+@media(max-width:640px){.setting-always-tooltip{right:auto;left:0;font-size:10px}.setting-always-tooltip::after{right:auto;left:22px}}
