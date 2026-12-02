@@ -8,7 +8,7 @@ import {
   HeartPulse,
   Lock,
   LogOut,
-  Settings2,
+  Settings,
   UserRound,
   X,
 } from "lucide-react";
@@ -376,7 +376,7 @@ export default function Dashboard({ initialUser, signOutPath }: { initialUser: A
           </span>
           {manager && (
             <a className="icon-button" href="/setting" aria-label="設定・体調管理">
-              <Settings2 size={21} />
+              <Settings size={21} />
             </a>
           )}
           <a className="icon-button" href={signOutPath} target="_top" aria-label="ログアウト">
