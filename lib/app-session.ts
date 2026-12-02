@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import { cookies } from "next/headers";
 import { generateRandomToken, sha256Hex, OAUTH_TX_TTL_MS } from "./google-oidc-core.mjs";
+import { KIOSK_IDLE_LOCK_MS } from "./pin";
+import { USER_PUBLIC_COLUMNS, type AppUser } from "@/app/server";
 
 export const SESSION_COOKIE = "uedo_attendance_session";
 export const IDLE_LIMIT_MS = 7 * 24 * 60 * 60 * 1000;
@@ -119,4 +121,72 @@ export function sessionCookie(token: string, secure = true): string {
 
 export function clearSessionCookie(secure = true): string {
   return `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+}
+
+export async function getActiveKioskMember(): Promise<AppUser | null> {
+  const token = await requestToken();
+  if (!token) return null;
+  const now = Date.now();
+  const tokenHash = await sha256Hex(token);
+  const database = db();
+  const row = await database
+    .prepare("SELECT active_member_id, active_member_expires_at_ms FROM app_sessions WHERE token_hash = ?")
+    .bind(tokenHash)
+    .first<{ active_member_id: string | null; active_member_expires_at_ms: number | null }>();
+  if (!row?.active_member_id || !row.active_member_expires_at_ms || row.active_member_expires_at_ms <= now) {
+    if (row?.active_member_id) {
+      await database
+        .prepare("UPDATE app_sessions SET active_member_id = NULL, active_member_expires_at_ms = NULL WHERE token_hash = ?")
+        .bind(tokenHash)
+        .run();
+    }
+    return null;
+  }
+  const member = await database
+    .prepare(`SELECT ${USER_PUBLIC_COLUMNS} FROM users WHERE id = ? AND role = 'participant'`)
+    .bind(row.active_member_id)
+    .first<AppUser>();
+  if (!member) {
+    await database
+      .prepare("UPDATE app_sessions SET active_member_id = NULL, active_member_expires_at_ms = NULL WHERE token_hash = ?")
+      .bind(tokenHash)
+      .run();
+    return null;
+  }
+  // 有効なリクエストのたびに 3 分期限とセッション最終アクティビティを延長
+  await database
+    .prepare("UPDATE app_sessions SET active_member_expires_at_ms = ?, last_activity_ms = ? WHERE token_hash = ?")
+    .bind(now + KIOSK_IDLE_LOCK_MS, now, tokenHash)
+    .run();
+  return member;
+}
+
+export async function setActiveKioskMember(memberId: string): Promise<void> {
+  const token = await requestToken();
+  if (!token) return;
+  const now = Date.now();
+  const tokenHash = await sha256Hex(token);
+  await db()
+    .prepare(
+      "UPDATE app_sessions SET active_member_id = ?, active_member_expires_at_ms = ?, last_activity_ms = ? WHERE token_hash = ?",
+    )
+    .bind(memberId, now + KIOSK_IDLE_LOCK_MS, now, tokenHash)
+    .run();
+}
+
+export async function clearActiveKioskMember(): Promise<void> {
+  const token = await requestToken();
+  if (!token) return;
+  const tokenHash = await sha256Hex(token);
+  await db()
+    .prepare("UPDATE app_sessions SET active_member_id = NULL, active_member_expires_at_ms = NULL WHERE token_hash = ?")
+    .bind(tokenHash)
+    .run();
+}
+
+export async function revokeActiveMemberSessions(memberId: string): Promise<void> {
+  await db()
+    .prepare("UPDATE app_sessions SET active_member_id = NULL, active_member_expires_at_ms = NULL WHERE active_member_id = ?")
+    .bind(memberId)
+    .run();
 }

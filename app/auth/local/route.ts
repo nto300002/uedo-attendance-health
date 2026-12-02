@@ -7,6 +7,7 @@ const LOCAL_PROFILES = {
   admin: { id: "local_admin", email: "admin@local.test", name: "管理者テスト", role: "admin" },
   staff: { id: "local_staff", email: "staff@local.test", name: "職員テスト", role: "staff" },
   participant: { id: "local_participant", email: "user@local.test", name: "利用者テスト", role: "participant" },
+  kiosk: { id: "local_kiosk", email: "kiosk@local.test", name: "共通端末", role: "kiosk" },
 } as const;
 
 export async function GET(request: Request) {
@@ -24,7 +25,9 @@ export async function GET(request: Request) {
       ? LOCAL_PROFILES.staff
       : roleParam === "participant"
         ? LOCAL_PROFILES.participant
-        : LOCAL_PROFILES.admin;
+        : roleParam === "kiosk"
+          ? LOCAL_PROFILES.kiosk
+          : LOCAL_PROFILES.admin;
 
   const db = database();
   const now = new Date().toISOString();

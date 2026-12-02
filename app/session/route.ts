@@ -45,7 +45,7 @@ export async function GET(request: Request) {
     import.meta.env.DEV &&
     (url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "::1");
   const localDevHtml = isLocalDev
-    ? `<div class="dev-box"><p class="dev-title">ローカル開発用ログイン（本番環境では非表示）</p><div class="dev-links"><a class="dev-btn" href="/auth/local?role=admin">管理者でログイン</a><a class="dev-btn" href="/auth/local?role=staff">職員でログイン</a><a class="dev-btn" href="/auth/local?role=participant">利用者でログイン</a></div></div>`
+    ? `<div class="dev-box"><p class="dev-title">ローカル開発用ログイン（本番環境では非表示）</p><div class="dev-links"><a class="dev-btn" href="/auth/local?role=admin">管理者でログイン</a><a class="dev-btn" href="/auth/local?role=staff">職員でログイン</a><a class="dev-btn" href="/auth/local?role=participant">利用者でログイン</a><a class="dev-btn" href="/auth/local?role=kiosk">共通アカウントでログイン</a></div></div>`
     : "";
 
   const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${siteTitle}｜Google アカウントでログイン</title><style>

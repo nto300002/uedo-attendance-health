@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Pencil, Trash2, Users } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Pencil, Settings2, Trash2, Users } from "lucide-react";
 import type { AppUser, Attendance, HealthAlert } from "./server";
 import { healthScoreToLabel, isUnhealthyScore } from "@/lib/health";
 
@@ -104,7 +104,7 @@ export default function ManagerBoard({ me: _me, users, attendance, healthAlerts,
   return <div className="content-grid manager-grid">
     <section className="calendar-card manager-calendar">
       <div className="calendar-top"><div><span className="section-label">CALENDAR</span><h2>{month.getFullYear()}年 {month.getMonth() + 1}月</h2></div><div className="month-actions"><button onClick={() => changeMonth(-1)} aria-label="前の月"><ChevronLeft size={20} /></button><button className="today-button" onClick={() => { const now = new Date(); onMonth(new Date(now.getFullYear(), now.getMonth(), 1)); onSelected(keyOf(now)); setPicked([]); }}>今日</button><button onClick={() => changeMonth(1)} aria-label="次の月"><ChevronRight size={20} /></button></div></div>
-      <div className="manager-toolbar"><span className="all-users-label"><Users size={18} /> 全利用者の勤怠</span><div className="manager-toolbar-actions"><button className={bulk ? "mode-button active" : "mode-button"} onClick={() => { setBulk(!bulk); setPicked([]); setGuestId(""); }}><CalendarDays size={16} /> 一括編集 {bulk ? "中" : ""}</button><button className="mode-button" onClick={onMyRecord}>自分の記録</button></div></div>
+      <div className="manager-toolbar"><span className="all-users-label"><Users size={18} /> 全利用者の勤怠</span><div className="manager-toolbar-actions"><button className={bulk ? "mode-button active" : "mode-button"} onClick={() => { setBulk(!bulk); setPicked([]); setGuestId(""); }}><CalendarDays size={16} /> 予定記入 {bulk ? "中" : ""}</button><button className="mode-button" onClick={onMyRecord}>自分の記録確認</button><a className="mode-button mode-link" href="/setting"><Settings2 size={15} /> 利用者登録・設定</a></div></div>
       {!bulk && (
         <details className="daily-health-collapsible">
           <summary className="daily-health-summary">

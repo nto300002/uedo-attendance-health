@@ -3,6 +3,10 @@ export const users = sqliteTable("users", {
   id: text("id").primaryKey(), email: text("email").notNull(),
   name: text("name").notNull(), role: text("role").notNull().default("participant"),
   createdAt: text("created_at").notNull(),
+  pinHash: text("pin_hash").notNull().default(""),
+  pinSalt: text("pin_salt").notNull().default(""),
+  pinFailedAttempts: integer("pin_failed_attempts").notNull().default(0),
+  pinLockedUntilMs: integer("pin_locked_until_ms").notNull().default(0),
 });
 export const entries = sqliteTable("entries", {
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -14,6 +18,7 @@ export const entries = sqliteTable("entries", {
   symptomCategory: text("symptom_category").notNull().default(""),
   symptomDetail: text("symptom_detail").notNull().default(""),
   wantsInterview: integer("wants_interview").notNull().default(0),
+  healthSource: text("health_source").notNull().default(""),
   comment: text("comment").notNull().default(""),
   updatedAt: text("updated_at").notNull(),
 }, (table) => [primaryKey({ columns: [table.userId, table.date] })]);
