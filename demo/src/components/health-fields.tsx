@@ -59,7 +59,7 @@ export function HealthFormFields({
               >
                 <img
                   className="health-score-img"
-                  src={`/health-icons/health-${level.score}.jpg?v=3`}
+                  src={`/health-icons/health-${level.score}.jpg?v=4`}
                   alt=""
                   aria-hidden="true"
                 />
