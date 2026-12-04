@@ -31,13 +31,13 @@ export async function GET(request: Request) {
   const errorMessage = errorMessageFor(url.searchParams.get("error"));
   const loggedOut = url.searchParams.get("logged_out") === "1";
   const oauthReady = Boolean(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim());
-  const siteTitle = "上土出席体調管理アプリ";
+  const siteTitle = "asobe出席体調管理アプリ";
   const signInHref = escapeHtml(googleSignInPath(returnTo));
   const noticeHtml = errorMessage
     ? `<p class="notice error" role="alert">${escapeHtml(errorMessage)}</p>`
     : loggedOut
       ? `<p class="notice info">ログアウトしました。再度利用する場合は Google アカウントでログインしてください。</p>`
-      : `<p>上土出席体調管理アプリを利用するには、Google アカウントでログインしてください。</p>`;
+      : `<p>asobe出席体調管理アプリを利用するには、Google アカウントでログインしてください。</p>`;
   const actionHtml = oauthReady
     ? `<a class="login-btn" href="${signInHref}">Google アカウントでログイン</a>`
     : `<p class="notice warn">Google 認証環境変数（GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET）が未設定のためログインできません。管理者が Worker シークレットを設定してください。</p>`;
@@ -66,7 +66,7 @@ export async function GET(request: Request) {
     .dev-links{display:grid;gap:8px}
     .dev-btn{display:inline-flex;align-items:center;justify-content:center;background:#edf5f0;color:#1e4d3d;text-decoration:none;border:1px solid #c9ded3;border-radius:9px;padding:9px 14px;font-size:.9rem;font-weight:700}
     .dev-btn:hover{background:#dff0e6}
-  </style></head><body><main><div class="site-brand"><span class="brand-mark">上</span><span class="site-title">${siteTitle}</span></div><h1>Google アカウントでログイン</h1>${noticeHtml}${actionHtml}${localDevHtml}</main></body></html>`;
+  </style></head><body><main><div class="site-brand"><span class="brand-mark">A</span><span class="site-title">${siteTitle}</span></div><h1>Google アカウントでログイン</h1>${noticeHtml}${actionHtml}${localDevHtml}</main></body></html>`;
 
   const response = new Response(html, {
     status: 200,

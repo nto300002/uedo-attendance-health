@@ -11,7 +11,7 @@ import {
 import { createOAuthState } from "@/lib/app-session";
 
 function configErrorPage(): Response {
-  const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>上土出席体調管理アプリ｜認証設定エラー</title><style>
+  const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>asobe出席体調管理アプリ｜認証設定エラー</title><style>
     body{font-family:system-ui,sans-serif;background:#f4f6f3;color:#1e3a32;min-height:100vh;display:grid;place-items:center;margin:0;padding:20px;box-sizing:border-box}
     main{background:white;border:1px solid #d9e2dc;border-radius:18px;padding:32px;width:100%;max-width:480px;box-sizing:border-box;box-shadow:0 10px 32px #0001}
     h1{font-size:1.3rem;margin:0 0 12px}p{line-height:1.7}a{color:#2c5e4f}

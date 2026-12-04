@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { database, getCurrentUser, isManager, USER_PUBLIC_COLUMNS, type AppUser, type Entry, type Attendance, type HealthAlert } from "../../server";
-import { getActiveKioskMember } from "@/lib/app-session";
 
 export const dynamic = "force-dynamic";
 
@@ -9,36 +8,10 @@ export async function GET(request: NextRequest) {
   const identity = await getChatGPTUser();
   if (!identity) return NextResponse.json({ error: "ログインが必要です" }, { status: 401 });
   const me = await getCurrentUser(identity);
+  if (me.role === "kiosk") return NextResponse.json({ error: "権限がありません" }, { status: 403 });
   const db = database();
   const month = request.nextUrl.searchParams.get("month") ?? "";
   if (!/^\d{4}-\d{2}$/.test(month)) return NextResponse.json({ error: "月の指定が不正です" }, { status: 400 });
-
-  // 共通アカウント（kiosk）はサーバー側の active_member_id（3分以内）のみ閲覧可
-  if (me.role === "kiosk") {
-    const activeMember = await getActiveKioskMember();
-    if (!activeMember) {
-      return NextResponse.json({
-        me,
-        locked: true,
-        activeMember: null,
-        entries: [],
-        users: null,
-        attendance: [],
-      });
-    }
-    const memberEntries = await db
-      .prepare("SELECT * FROM entries WHERE user_id=? AND date LIKE ? ORDER BY date")
-      .bind(activeMember.id, month + "-%")
-      .all<Entry>();
-    return NextResponse.json({
-      me,
-      locked: false,
-      activeMember,
-      entries: memberEntries.results,
-      users: null,
-      attendance: [],
-    });
-  }
 
   const target = isManager(me) ? (request.nextUrl.searchParams.get("user") || "all") : me.id;
   if (target !== me.id && target !== "all") {

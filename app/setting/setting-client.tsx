@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, HeartPulse, KeyRound, LogOut, ShieldCheck, UserPlus, Users, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, HeartPulse, LogOut, ShieldCheck, UserPlus, Users, X } from "lucide-react";
 import type { AppUser } from "../server";
 import { healthScoreToLabel, isUnhealthyScore } from "@/lib/health";
 
@@ -50,9 +50,6 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
   const [healthItems, setHealthItems] = useState<SettingHealthItem[]>([]);
   const [users, setUsers] = useState<AppUser[]>([]);
   const [newMemberName, setNewMemberName] = useState("");
-  const [kioskPinConfigured, setKioskPinConfigured] = useState(false);
-  const [kioskPin, setKioskPin] = useState("");
-  const [kioskPinConfirm, setKioskPinConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -71,18 +68,11 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
   }, [date]);
 
   const loadUsers = useCallback(async () => {
-    const [usersRes, pinRes] = await Promise.all([
-      fetch("/api/users", { cache: "no-store" }),
-      fetch("/api/setting/kiosk-pin", { cache: "no-store" }),
-    ]);
-    const usersData = (await usersRes.json()) as { me: AppUser; users: AppUser[]; error?: string };
-    if (!usersRes.ok) throw new Error(usersData.error || "ユーザー一覧の読み込みに失敗しました");
-    setMe(usersData.me);
-    setUsers(usersData.users || []);
-    if (pinRes.ok) {
-      const pinData = (await pinRes.json()) as { configured?: boolean };
-      setKioskPinConfigured(Boolean(pinData.configured));
-    }
+    const res = await fetch("/api/users", { cache: "no-store" });
+    const data = (await res.json()) as { me: AppUser; users: AppUser[]; error?: string };
+    if (!res.ok) throw new Error(data.error || "ユーザー一覧の読み込みに失敗しました");
+    setMe(data.me);
+    setUsers(data.users || []);
   }, []);
 
   useEffect(() => {
@@ -171,37 +161,6 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
     }
   }
 
-  async function saveKioskPin(event: React.FormEvent) {
-    event.preventDefault();
-    if (!/^\d{4}$/.test(kioskPin)) {
-      setMessage("PINは半角数字4桁で入力してください");
-      return;
-    }
-    if (kioskPin !== kioskPinConfirm) {
-      setMessage("確認用の4桁PINが一致しません");
-      return;
-    }
-    setBusy(true);
-    setMessage("");
-    try {
-      const res = await fetch("/api/setting/kiosk-pin", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pin: kioskPin, confirmPin: kioskPinConfirm }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error || "PINの保存に失敗しました");
-      setKioskPinConfigured(true);
-      setKioskPin("");
-      setKioskPinConfirm("");
-      setMessage("共通端末の切り替え用4桁PINを保存しました");
-    } catch (e) {
-      setMessage((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function deleteUser(user: AppUser) {
     if (!confirm(`${user.name}さんと全記録を削除しますか？`)) return;
     setBusy(true);
@@ -225,7 +184,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
         <div className="brand">
           <div className="brand-mark"><CalendarDays size={25} /></div>
           <div>
-            <strong>上土出席体調管理</strong>
+            <strong>asobe出席体調管理</strong>
             <small>管理・設定（/setting）</small>
           </div>
         </div>
@@ -248,7 +207,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
           <div>
             <p className="eyebrow">MANAGEMENT &amp; SETTINGS</p>
             <h1>管理・体調一覧</h1>
-            <p>体調管理の一覧確認と、PIN設定・利用者編集を切り替えられます。</p>
+            <p>体調管理の一覧確認と、利用者登録・権限設定を切り替えられます。</p>
           </div>
         </div>
 
@@ -270,7 +229,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
               className={`setting-tab ${tab === "roles" ? "active" : ""}`}
               onClick={() => setTab("roles")}
             >
-              <ShieldCheck size={17} /> PIN設定・利用者編集
+              <ShieldCheck size={17} /> 利用者登録・権限設定
             </button>
           </div>
           <a className="secondary-button setting-back-link" href="/">
@@ -411,7 +370,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
             <div className="card-heading">
               <div className="heading-icon purple"><Users size={21} /></div>
               <div>
-                <h2>PIN設定・利用者編集</h2>
+                <h2>利用者登録・権限設定</h2>
                 <p>
                   {me.role === "admin"
                     ? "他ユーザーの権限変更（利用者・職員・管理者・共通アカウント）と名簿追加ができます。自分の権限は変更できません。"
@@ -420,57 +379,6 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
               </div>
               <span className="count-pill">{users.length} 名</span>
             </div>
-
-            <form className="kiosk-pin-config-box" onSubmit={saveKioskPin}>
-              <div className="kiosk-pin-config-head">
-                <div>
-                  <label htmlFor="setting-kiosk-pin">
-                    <KeyRound size={15} className="inline-icon" /> 共通端末 切り替え用 4桁PIN（職員・管理者共通）
-                  </label>
-                  <p className="kiosk-pin-config-desc">
-                    利用者が入力を終えたあと、職員が次の利用者へ切り替える際に使う共通の4桁PINを設定します（ユーザーには紐づきません）。
-                  </p>
-                </div>
-                <span className={`pin-status-badge ${kioskPinConfigured ? "set" : "unset"}`}>
-                  {kioskPinConfigured ? "設定済み" : "未設定"}
-                </span>
-              </div>
-              <div className="kiosk-pin-config-row">
-                <input
-                  id="setting-kiosk-pin"
-                  className="text-input"
-                  type="password"
-                  inputMode="numeric"
-                  pattern="\d{4}"
-                  maxLength={4}
-                  autoComplete="new-password"
-                  placeholder={kioskPinConfigured ? "新しい4桁PIN（変更時）" : "4桁の数字を設定"}
-                  value={kioskPin}
-                  onChange={e => setKioskPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                  disabled={busy}
-                />
-                <input
-                  id="setting-kiosk-pin-confirm"
-                  className="text-input"
-                  type="password"
-                  inputMode="numeric"
-                  pattern="\d{4}"
-                  maxLength={4}
-                  autoComplete="new-password"
-                  placeholder="確認用：もう一度4桁を入力"
-                  value={kioskPinConfirm}
-                  onChange={e => setKioskPinConfirm(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                  disabled={busy}
-                />
-                <button
-                  type="submit"
-                  className="add-member-btn"
-                  disabled={busy || kioskPin.length !== 4 || kioskPinConfirm.length !== 4}
-                >
-                  <KeyRound size={15} /> {kioskPinConfigured ? "PINを変更" : "PINを設定"}
-                </button>
-              </div>
-            </form>
 
             <div className="add-member-box">
               <label htmlFor="new-member-name">共通端末プルダウン用の利用者を追加</label>
@@ -510,7 +418,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
           </section>
         )}
       </main>
-      <footer className="footer">上土出席体調管理アプリ <span>毎日の記録を大切に。</span></footer>
+      <footer className="footer">asobe出席体調管理アプリ <span>毎日の記録を大切に。</span></footer>
     </div>
   );
 }

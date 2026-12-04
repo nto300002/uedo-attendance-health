@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { database, getCurrentUser } from "../../server";
-import { getActiveKioskMember } from "@/lib/app-session";
 import { healthScoreToLabel, SYMPTOM_OPTIONS } from "@/lib/health";
 
 const VALID_SYMPTOMS = new Set<string>(["", ...SYMPTOM_OPTIONS]);
@@ -53,16 +52,7 @@ async function resolveActor() {
   if (!identity) return { error: NextResponse.json({ error: "ログインが必要です" }, { status: 401 }) };
   const me = await getCurrentUser(identity);
   if (me.role === "kiosk") {
-    const activeMember = await getActiveKioskMember();
-    if (!activeMember) {
-      return {
-        error: NextResponse.json(
-          { error: "ロックされています。利用者を選択して4桁PINを入力してください。", locked: true },
-          { status: 423 },
-        ),
-      };
-    }
-    return { userId: activeMember.id, source: "kiosk" as const };
+    return { error: NextResponse.json({ error: "権限がありません" }, { status: 403 }) };
   }
   return { userId: me.id, source: "personal" as const };
 }

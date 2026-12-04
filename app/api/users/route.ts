@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { database, getCurrentUser, isManager, USER_PUBLIC_COLUMNS, type AppUser } from "../../server";
-import { revokeActiveMemberSessions } from "@/lib/app-session";
 
 const ALL_ROLES = new Set(["admin", "staff", "participant", "kiosk"]);
 
@@ -103,6 +102,5 @@ export async function DELETE(request: NextRequest) {
     db.prepare("DELETE FROM entries WHERE user_id=?").bind(id),
     db.prepare("DELETE FROM users WHERE id=?").bind(id),
   ]);
-  await revokeActiveMemberSessions(id);
   return NextResponse.json({ ok: true });
 }
