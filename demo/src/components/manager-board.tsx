@@ -18,7 +18,7 @@ type Props = {
 };
 
 export default function ManagerBoard({
-  users, attendance, healthAlerts, month, selected, busy,
+  me, users, attendance, healthAlerts, month, selected, busy,
   onMonth, onSelected, onRefresh, onMessage, onMyRecord, onOpenSetting,
 }: Props) {
   const [bulk, setBulk] = useState(false);
@@ -114,7 +114,7 @@ export default function ManagerBoard({
         <span className="all-users-label"><Users size={18} /> 全利用者の勤怠</span>
         <div className="manager-toolbar-actions">
           <button className={bulk ? "mode-button active" : "mode-button"} onClick={() => { setBulk(!bulk); setPicked([]); setGuestId(""); }}><CalendarDays size={16} /> 予定記入 {bulk ? "中" : ""}</button>
-          <button className="mode-button" onClick={onMyRecord}>自分の記録確認</button>
+          {me.role !== "staff" && <button className="mode-button" onClick={onMyRecord}>自分の記録確認</button>}
           <span className="setting-btn-wrap">
             <span className="setting-always-tooltip" aria-hidden="true">権限変更もこちらから</span>
             <button type="button" className="mode-button mode-link" onClick={onOpenSetting}><Settings size={15} /> 利用者登録・設定</button>

@@ -1,13 +1,15 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, HeartPulse, LogOut, Pencil, ShieldCheck, Trash2, UserPlus, Users, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, HeartPulse, LogOut, Pencil, Search, ShieldCheck, Trash2, UserPlus, Users, X } from "lucide-react";
 import type { AppUser } from "../server";
 import { healthScoreToLabel, isUnhealthyScore } from "@/lib/health";
+import { matchesKanaSearch } from "@/lib/kana";
 import { HealthFormFields, emptyHealthDraft, type HealthDraft } from "../health-fields";
 
 type SettingHealthItem = {
   user_id: string;
   name: string;
+  name_kana?: string;
   role: string;
   planned: number;
   attended: string;
@@ -47,12 +49,14 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
   const [me, setMe] = useState<AppUser>(initialUser);
   const [date, setDate] = useState(todayKey);
   const [filter, setFilter] = useState<HealthFilter>("all");
+  const [healthSearch, setHealthSearch] = useState("");
   const [showStaff, setShowStaff] = useState(false);
   const [canViewKiosk, setCanViewKiosk] = useState(initialUser.role === "staff");
   const [healthItems, setHealthItems] = useState<SettingHealthItem[]>([]);
   const [editingItem, setEditingItem] = useState<SettingHealthItem | null>(null);
   const [editDraft, setEditDraft] = useState<HealthDraft>(emptyHealthDraft);
   const [users, setUsers] = useState<AppUser[]>([]);
+  const [userSearch, setUserSearch] = useState("");
   const [newMemberName, setNewMemberName] = useState("");
   const [newMemberKana, setNewMemberKana] = useState("");
   const [newMemberPreferHiragana, setNewMemberPreferHiragana] = useState(false);
@@ -112,13 +116,19 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
 
   const filteredHealthItems = useMemo(() => {
     return sortedHealthItems.filter(item => {
+      if (!matchesKanaSearch(item, healthSearch)) return false;
       if (filter === "unhealthy") return isUnhealthyScore(item.health_score);
       if (filter === "interview") return item.wants_interview === 1;
       if (filter === "recorded") return item.health_score != null || item.wants_interview === 1;
       if (filter === "unset") return item.health_score == null && item.wants_interview === 0;
       return true;
     });
-  }, [sortedHealthItems, filter]);
+  }, [sortedHealthItems, filter, healthSearch]);
+
+  const filteredUsers = useMemo(
+    () => users.filter(user => matchesKanaSearch(user, userSearch)),
+    [users, userSearch],
+  );
 
   const recordedCount = roleFilteredItems.filter(i => i.health_score != null || i.wants_interview === 1).length;
   const unhealthyCount = roleFilteredItems.filter(i => isUnhealthyScore(i.health_score)).length;
@@ -285,7 +295,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
         </div>
       </header>
 
-      <main className="main">
+      <main className="main setting-main">
         <div className="intro">
           <div>
             <p className="eyebrow">MANAGEMENT &amp; SETTINGS</p>
@@ -294,27 +304,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
           </div>
         </div>
 
-        <div className="setting-nav-stack">
-          <div className="setting-tabs" role="tablist" aria-label="管理メニュー">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "health"}
-              className={`setting-tab ${tab === "health" ? "active" : ""}`}
-              onClick={() => setTab("health")}
-            >
-              <HeartPulse size={17} /> 体調管理
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "roles"}
-              className={`setting-tab ${tab === "roles" ? "active" : ""}`}
-              onClick={() => setTab("roles")}
-            >
-              <ShieldCheck size={17} /> 利用者登録・権限設定
-            </button>
-          </div>
+        <div className="setting-back-sticky">
           <a className="secondary-button setting-back-link" href="/">
             <ArrowLeft size={17} /> カレンダーに戻る
           </a>
@@ -407,6 +397,31 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
                 />
                 <span>職員も表示</span>
               </label>
+            </div>
+
+            <div className="setting-search-bar">
+              <Search size={16} className="setting-search-icon" />
+              <input
+                type="search"
+                className="setting-search-input"
+                value={healthSearch}
+                onChange={e => setHealthSearch(e.target.value)}
+                placeholder="カナ・ふりがな・氏名で絞り込み（例：あきやま / アキヤマ / 秋山）"
+                aria-label="カナ・氏名で絞り込み"
+              />
+              {healthSearch && (
+                <button
+                  type="button"
+                  className="setting-search-clear"
+                  onClick={() => setHealthSearch("")}
+                  aria-label="検索をクリア"
+                >
+                  <X size={15} />
+                </button>
+              )}
+              {healthSearch && (
+                <span className="setting-search-count">{filteredHealthItems.length} 件</span>
+              )}
             </div>
 
             <div className="setting-health-list">
@@ -521,17 +536,48 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
               </label>
             </div>
 
+            <div className="setting-search-bar setting-search-bar-users">
+              <Search size={16} className="setting-search-icon" />
+              <input
+                type="search"
+                className="setting-search-input"
+                value={userSearch}
+                onChange={e => setUserSearch(e.target.value)}
+                placeholder="カナ・ふりがな・氏名で絞り込み（例：あきやま / アキヤマ / 秋山）"
+                aria-label="利用者をカナ・氏名で絞り込み"
+              />
+              {userSearch && (
+                <button
+                  type="button"
+                  className="setting-search-clear"
+                  onClick={() => setUserSearch("")}
+                  aria-label="検索をクリア"
+                >
+                  <X size={15} />
+                </button>
+              )}
+              {userSearch && (
+                <span className="setting-search-count">
+                  {filteredUsers.length} / {users.length} 名
+                </span>
+              )}
+            </div>
+
             <div className="users-list">
-              {users.map(user => (
-                <SettingUserRow
-                  key={user.id}
-                  user={user}
-                  me={me}
-                  busy={busy}
-                  onSave={updateUser}
-                  onDelete={deleteUser}
-                />
-              ))}
+              {filteredUsers.length === 0 ? (
+                <p className="setting-empty">該当する利用者は見つかりませんでした。</p>
+              ) : (
+                filteredUsers.map(user => (
+                  <SettingUserRow
+                    key={user.id}
+                    user={user}
+                    me={me}
+                    busy={busy}
+                    onSave={updateUser}
+                    onDelete={deleteUser}
+                  />
+                ))
+              )}
             </div>
           </section>
         )}
@@ -593,6 +639,28 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
           </div>
         </div>
       )}
+      <div className="setting-tabs-dock">
+        <div className="setting-tabs" role="tablist" aria-label="管理メニュー">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "health"}
+            className={`setting-tab ${tab === "health" ? "active" : ""}`}
+            onClick={() => setTab("health")}
+          >
+            <HeartPulse size={17} /> 体調管理
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "roles"}
+            className={`setting-tab ${tab === "roles" ? "active" : ""}`}
+            onClick={() => setTab("roles")}
+          >
+            <ShieldCheck size={17} /> 利用者登録・権限設定
+          </button>
+        </div>
+      </div>
       <footer className="footer">asobe出席体調管理アプリ <span>毎日の記録を大切に。</span></footer>
     </div>
   );

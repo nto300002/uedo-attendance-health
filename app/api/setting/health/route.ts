@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
 
   const rows = await db
     .prepare(
-      `SELECT u.id AS user_id, u.name, u.role,
+      `SELECT u.id AS user_id, u.name, u.name_kana, u.role,
               e.planned, e.attended, e.health_score, e.symptom_category, e.symptom_detail, e.wants_interview, e.health_source, e.updated_at
        FROM users u
        LEFT JOIN entries e ON e.user_id = u.id AND e.date = ?
@@ -41,6 +41,7 @@ export async function GET(request: NextRequest) {
     .all<{
       user_id: string;
       name: string;
+      name_kana: string;
       role: string;
       planned: number | null;
       attended: string | null;
@@ -58,6 +59,7 @@ export async function GET(request: NextRequest) {
     return {
       user_id: row.user_id,
       name: row.name,
+      name_kana: row.name_kana || "",
       role: row.role,
       planned: row.planned ?? 0,
       attended: row.attended ?? "unset",

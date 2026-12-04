@@ -60,6 +60,7 @@ export type HealthAlert = {
 export type SettingHealthItem = {
   user_id: string;
   name: string;
+  name_kana?: string;
   role: string;
   planned: number;
   attended: string;
@@ -634,6 +635,7 @@ export function getSettingHealth(date: string) {
       return {
         user_id: u.id,
         name: u.name,
+        name_kana: u.name_kana || "",
         role: u.role,
         planned: e?.planned ?? 0,
         attended: e?.attended ?? "unset",

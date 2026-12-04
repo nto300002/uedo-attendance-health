@@ -105,3 +105,22 @@ export function getMemberInitialKana(member: { name: string; nameKana?: string; 
   }
   return normalizeToSeionInitial(member.name);
 }
+
+export function normalizeKanaQuery(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+}
+
+export function matchesKanaSearch(
+  target: { name: string; name_kana?: string; nameKana?: string },
+  query: string,
+): boolean {
+  const q = normalizeKanaQuery(query);
+  if (!q) return true;
+  const kana = normalizeKanaQuery(target.name_kana ?? target.nameKana ?? "");
+  const name = normalizeKanaQuery(target.name);
+  return kana.includes(q) || name.includes(q);
+}
