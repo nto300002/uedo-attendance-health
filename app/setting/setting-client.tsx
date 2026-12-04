@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, HeartPulse, LogOut, ShieldCheck, UserPlus, Users, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, HeartPulse, LogOut, Pencil, ShieldCheck, Trash2, UserPlus, Users, X } from "lucide-react";
 import type { AppUser } from "../server";
 import { healthScoreToLabel, isUnhealthyScore } from "@/lib/health";
+import { HealthFormFields, emptyHealthDraft, type HealthDraft } from "../health-fields";
 
 type SettingHealthItem = {
   user_id: string;
@@ -46,8 +47,11 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
   const [me, setMe] = useState<AppUser>(initialUser);
   const [date, setDate] = useState(todayKey);
   const [filter, setFilter] = useState<HealthFilter>("all");
+  const [showStaff, setShowStaff] = useState(false);
   const [canViewKiosk, setCanViewKiosk] = useState(initialUser.role === "staff");
   const [healthItems, setHealthItems] = useState<SettingHealthItem[]>([]);
+  const [editingItem, setEditingItem] = useState<SettingHealthItem | null>(null);
+  const [editDraft, setEditDraft] = useState<HealthDraft>(emptyHealthDraft);
   const [users, setUsers] = useState<AppUser[]>([]);
   const [newMemberName, setNewMemberName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -83,8 +87,13 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
     }
   }, [tab, loadHealth, loadUsers]);
 
+  const roleFilteredItems = useMemo(
+    () => (showStaff ? healthItems : healthItems.filter(item => item.role !== "staff")),
+    [healthItems, showStaff],
+  );
+
   const sortedHealthItems = useMemo(() => {
-    return [...healthItems].sort((a, b) => {
+    return [...roleFilteredItems].sort((a, b) => {
       const rank = (item: SettingHealthItem) => {
         if (isUnhealthyScore(item.health_score)) return 1;
         if (item.wants_interview === 1) return 2;
@@ -97,7 +106,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
         a.name.localeCompare(b.name)
       );
     });
-  }, [healthItems]);
+  }, [roleFilteredItems]);
 
   const filteredHealthItems = useMemo(() => {
     return sortedHealthItems.filter(item => {
@@ -109,10 +118,70 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
     });
   }, [sortedHealthItems, filter]);
 
-  const recordedCount = healthItems.filter(i => i.health_score != null || i.wants_interview === 1).length;
-  const unhealthyCount = healthItems.filter(i => isUnhealthyScore(i.health_score)).length;
-  const interviewCount = healthItems.filter(i => i.wants_interview === 1).length;
-  const unsetCount = healthItems.length - recordedCount;
+  const recordedCount = roleFilteredItems.filter(i => i.health_score != null || i.wants_interview === 1).length;
+  const unhealthyCount = roleFilteredItems.filter(i => isUnhealthyScore(i.health_score)).length;
+  const interviewCount = roleFilteredItems.filter(i => i.wants_interview === 1).length;
+  const unsetCount = roleFilteredItems.length - recordedCount;
+
+  function openHealthEditor(item: SettingHealthItem) {
+    setEditingItem(item);
+    setEditDraft({
+      healthScore: item.health_score ?? null,
+      symptomCategory: item.symptom_category || "",
+      symptomDetail: item.symptom_detail || "",
+      wantsInterview: item.wants_interview === 1,
+    });
+  }
+
+  async function saveEditedHealth() {
+    if (!editingItem || editDraft.healthScore == null) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await fetch("/api/setting/health", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: editingItem.user_id,
+          date,
+          ...editDraft,
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error || "体調の更新に失敗しました");
+      const targetName = editingItem.name;
+      setEditingItem(null);
+      await loadHealth();
+      setMessage(`${targetName}さんの体調を更新しました`);
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteEditedHealth() {
+    if (!editingItem) return;
+    if (!confirm(`${editingItem.name}さんの${formatDate(date)}の体調記録を削除しますか？`)) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await fetch(
+        `/api/setting/health?userId=${encodeURIComponent(editingItem.user_id)}&date=${date}`,
+        { method: "DELETE" },
+      );
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error || "体調の削除に失敗しました");
+      const targetName = editingItem.name;
+      setEditingItem(null);
+      await loadHealth();
+      setMessage(`${targetName}さんの体調記録を削除しました`);
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function addMember() {
     const trimmed = newMemberName.trim();
@@ -283,7 +352,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
             <div className="setting-summary-grid">
               <div className="setting-stat">
                 <span>記録済み</span>
-                <strong>{recordedCount} / {healthItems.length}名</strong>
+                <strong>{recordedCount} / {roleFilteredItems.length}名</strong>
               </div>
               <div className="setting-stat warn">
                 <span>⚠️ 体調不良</span>
@@ -301,7 +370,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
 
             <div className="setting-filter-bar" role="group" aria-label="絞り込み">
               {([
-                ["all", `すべて (${healthItems.length})`],
+                ["all", `すべて (${roleFilteredItems.length})`],
                 ["unhealthy", `⚠️ 体調不良 (${unhealthyCount})`],
                 ["interview", `💬 面談希望 (${interviewCount})`],
                 ["recorded", `記録済み (${recordedCount})`],
@@ -316,6 +385,14 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
                   {label}
                 </button>
               ))}
+              <label className="setting-staff-toggle">
+                <input
+                  type="checkbox"
+                  checked={showStaff}
+                  onChange={e => setShowStaff(e.target.checked)}
+                />
+                <span>職員も表示</span>
+              </label>
             </div>
 
             <div className="setting-health-list">
@@ -324,6 +401,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
               ) : (
                 filteredHealthItems.map(item => {
                   const unhealthy = isUnhealthyScore(item.health_score);
+                  const displayRole = me.role === "staff" && item.role === "admin" ? "participant" : item.role;
                   return (
                     <div
                       key={item.user_id}
@@ -332,7 +410,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
                       <div className="setting-health-card-top">
                         <div className="setting-health-person">
                           <b>{item.name}</b>
-                          <span className="role-badge">{roleLabel[item.role] || item.role}</span>
+                          <span className="role-badge">{roleLabel[displayRole] || displayRole}</span>
                           <span className="attendance-chip">
                             {item.planned ? "通所予定" : "予定なし"} / {attendanceLabel[item.attended] || "未報告"}
                           </span>
@@ -351,6 +429,14 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
                             <span className="score-pill unset">未入力</span>
                           )}
                           {item.wants_interview === 1 && <span className="interview-pill">💬 面談希望</span>}
+                          <button
+                            type="button"
+                            className="setting-edit-health-btn"
+                            onClick={() => openHealthEditor(item)}
+                            disabled={busy}
+                          >
+                            <Pencil size={13} /> 編集
+                          </button>
                         </div>
                       </div>
                       {item.symptom_category && (
@@ -418,6 +504,63 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
           </section>
         )}
       </main>
+      {editingItem && (
+        <div
+          className="health-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="setting-health-edit-title"
+          onClick={e => {
+            if (e.target === e.currentTarget && !busy) setEditingItem(null);
+          }}
+        >
+          <div className="health-modal">
+            <div className="health-modal-header">
+              <div className="health-modal-title">
+                <div className="heading-icon green"><HeartPulse size={21} /></div>
+                <div>
+                  <span className="section-label">EDIT MEMBER HEALTH</span>
+                  <h2 id="setting-health-edit-title">{editingItem.name}さんの体調を編集</h2>
+                  <p className="health-modal-date">{formatDate(date)}</p>
+                </div>
+              </div>
+              <button type="button" className="icon-button" onClick={() => setEditingItem(null)} disabled={busy} aria-label="閉じる">
+                <X size={19} />
+              </button>
+            </div>
+            <div className="health-modal-body">
+              <HealthFormFields
+                value={editDraft}
+                onChange={setEditDraft}
+                disabled={busy}
+                allowClearScore={false}
+                idPrefix="setting-edit-health"
+              />
+            </div>
+            <div className="health-modal-actions">
+              <button type="button" className="secondary-button" onClick={() => setEditingItem(null)} disabled={busy}>
+                キャンセル
+              </button>
+              <button
+                type="button"
+                className="save-button"
+                onClick={saveEditedHealth}
+                disabled={busy || editDraft.healthScore == null}
+              >
+                {busy ? "保存中…" : "体調を保存する"}
+              </button>
+            </div>
+            {editingItem.health_score != null && (
+              <div className="health-modal-delete-row">
+                <button type="button" className="modal-delete-btn" onClick={deleteEditedHealth} disabled={busy}>
+                  <Trash2 size={15} />
+                  <span>この日の体調記録を削除する</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       <footer className="footer">asobe出席体調管理アプリ <span>毎日の記録を大切に。</span></footer>
     </div>
   );

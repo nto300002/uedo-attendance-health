@@ -683,3 +683,65 @@ export function deleteUser(id: string) {
   state.entries = state.entries.filter(e => e.user_id !== id);
   saveState(state);
 }
+
+export function saveSettingHealth(payload: {
+  userId: string;
+  date: string;
+  healthScore: number;
+  symptomCategory: string;
+  symptomDetail: string;
+  wantsInterview: boolean;
+}) {
+  const state = loadState();
+  const me = getCurrentDemoUser();
+  const idx = state.entries.findIndex(e => e.user_id === payload.userId && e.date === payload.date);
+  const prev = idx >= 0 ? state.entries[idx] : null;
+  if (me.role === "admin" && prev?.health_source === "kiosk") {
+    throw new Error("管理者権限では共通アカウントから入力された体調記録は編集できません");
+  }
+  const unhealthy = isUnhealthyScore(payload.healthScore);
+  const symptomCategory = unhealthy ? payload.symptomCategory.trim() : "";
+  const next: Entry = {
+    user_id: payload.userId,
+    date: payload.date,
+    planned: prev?.planned ?? 0,
+    attended: prev?.attended ?? "unset",
+    health: healthScoreToLabel(payload.healthScore),
+    health_score: payload.healthScore,
+    symptom_category: symptomCategory,
+    symptom_detail: payload.symptomDetail.trim(),
+    wants_interview: payload.wantsInterview ? 1 : 0,
+    health_source: prev?.health_source === "kiosk" ? "kiosk" : "personal",
+    comment: prev?.comment ?? "",
+    updated_at: new Date().toISOString(),
+  };
+  if (idx >= 0) state.entries[idx] = next;
+  else state.entries.push(next);
+  saveState(state);
+}
+
+export function deleteSettingHealth(userId: string, date: string) {
+  const state = loadState();
+  const me = getCurrentDemoUser();
+  const idx = state.entries.findIndex(e => e.user_id === userId && e.date === date);
+  if (idx < 0) return;
+  if (me.role === "admin" && state.entries[idx].health_source === "kiosk") {
+    throw new Error("管理者権限では共通アカウントから入力された体調記録は削除できません");
+  }
+  const e = {
+    ...state.entries[idx],
+    health: "",
+    health_score: null,
+    symptom_category: "",
+    symptom_detail: "",
+    wants_interview: 0,
+    health_source: "",
+    updated_at: new Date().toISOString(),
+  };
+  if (e.planned === 0 && e.attended === "unset" && e.comment === "") {
+    state.entries.splice(idx, 1);
+  } else {
+    state.entries[idx] = e;
+  }
+  saveState(state);
+}
