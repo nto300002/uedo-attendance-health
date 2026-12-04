@@ -117,6 +117,12 @@ export default function KioskBoard({ initialUser, signOutPath }: { initialUser: 
     return () => clearTimeout(timer);
   }, [showComplete, resetForNextPerson]);
 
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 4500);
+    return () => clearTimeout(timer);
+  }, [message]);
+
   const selectedMember = members.find(m => m.id === selectedUserId) ?? null;
 
   const kanaCountMap = useMemo(() => {
@@ -137,15 +143,24 @@ export default function KioskBoard({ initialUser, signOutPath }: { initialUser: 
     syncTodayKey();
     setSelectedUserId(nextUserId);
     const nextMember = members.find(m => m.id === nextUserId);
-    if (nextMember) {
+    let modeNotice = "";
+    if (nextMember && nextMember.preferHiragana !== hiraganaMode) {
       setHiraganaMode(nextMember.preferHiragana);
+      modeNotice = nextMember.preferHiragana
+        ? "ひらがなモードに きりかえました"
+        : "漢字（かんじ）モードに切り替えました";
     }
     setKeyboardOpen(false);
     setSelectedKana("");
     setDraft({ ...emptyHealthDraft });
     setLastSubmission(null);
     setShowComplete(false);
-    setMessage("");
+    setMessage(modeNotice);
+  }
+
+  function switchHiraganaMode(next: boolean) {
+    setHiraganaMode(next);
+    setMessage(next ? "ひらがなモードに きりかえました" : "漢字（かんじ）モードに切り替えました");
   }
 
   async function handleSubmit() {
@@ -313,7 +328,7 @@ export default function KioskBoard({ initialUser, signOutPath }: { initialUser: 
                     type="button"
                     className={`kiosk-mode-btn ${h ? "active" : ""}`}
                     aria-pressed={h}
-                    onClick={() => setHiraganaMode(true)}
+                    onClick={() => switchHiraganaMode(true)}
                   >
                     ひらがな
                   </button>
@@ -321,7 +336,7 @@ export default function KioskBoard({ initialUser, signOutPath }: { initialUser: 
                     type="button"
                     className={`kiosk-mode-btn ${!h ? "active" : ""}`}
                     aria-pressed={!h}
-                    onClick={() => setHiraganaMode(false)}
+                    onClick={() => switchHiraganaMode(false)}
                   >
                     漢字（かんじ）
                   </button>

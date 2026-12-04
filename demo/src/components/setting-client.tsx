@@ -51,6 +51,12 @@ export default function SettingClient({
   const [newMemberPreferHiragana, setNewMemberPreferHiragana] = useState(false);
   const [message, setMessage] = useState("");
 
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 4500);
+    return () => clearTimeout(timer);
+  }, [message]);
+
   const loadHealth = useCallback(() => {
     const data = getSettingHealth(date);
     setMe(data.me);

@@ -92,6 +92,12 @@ export default function KioskBoard({ initialUser }: { initialUser: AppUser }) {
     return () => clearTimeout(timer);
   }, [showComplete, resetForNextPerson]);
 
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 4500);
+    return () => clearTimeout(timer);
+  }, [message]);
+
   const selectedMember = members.find(m => m.id === selectedUserId) ?? null;
 
   const kanaCountMap = useMemo(() => {
@@ -112,15 +118,24 @@ export default function KioskBoard({ initialUser }: { initialUser: AppUser }) {
     syncTodayKey();
     setSelectedUserId(nextUserId);
     const nextMember = members.find(m => m.id === nextUserId);
-    if (nextMember) {
+    let modeNotice = "";
+    if (nextMember && nextMember.preferHiragana !== hiraganaMode) {
       setHiraganaMode(nextMember.preferHiragana);
+      modeNotice = nextMember.preferHiragana
+        ? "ひらがなモードに きりかえました"
+        : "漢字（かんじ）モードに切り替えました";
     }
     setKeyboardOpen(false);
     setSelectedKana("");
     setDraft({ ...emptyHealthDraft });
     setLastSubmission(null);
     setShowComplete(false);
-    setMessage("");
+    setMessage(modeNotice);
+  }
+
+  function switchHiraganaMode(next: boolean) {
+    setHiraganaMode(next);
+    setMessage(next ? "ひらがなモードに きりかえました" : "漢字（かんじ）モードに切り替えました");
   }
 
   function handleSubmit() {
@@ -228,8 +243,8 @@ export default function KioskBoard({ initialUser }: { initialUser: AppUser }) {
                   </div>
                 </div>
                 <div className="kiosk-mode-toggle" role="group" aria-label={h ? "ひょうじモード" : "表示モード"}>
-                  <button type="button" className={`kiosk-mode-btn ${h ? "active" : ""}`} aria-pressed={h} onClick={() => setHiraganaMode(true)}>ひらがな</button>
-                  <button type="button" className={`kiosk-mode-btn ${!h ? "active" : ""}`} aria-pressed={!h} onClick={() => setHiraganaMode(false)}>漢字（かんじ）</button>
+                  <button type="button" className={`kiosk-mode-btn ${h ? "active" : ""}`} aria-pressed={h} onClick={() => switchHiraganaMode(true)}>ひらがな</button>
+                  <button type="button" className={`kiosk-mode-btn ${!h ? "active" : ""}`} aria-pressed={!h} onClick={() => switchHiraganaMode(false)}>漢字（かんじ）</button>
                 </div>
               </div>
               <div className="form-block">

@@ -72,6 +72,12 @@ export default function Dashboard({ initialUser, signOutPath }: { initialUser: A
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 4500);
+    return () => clearTimeout(timer);
+  }, [message]);
+
   const manager = me.role === "admin" || me.role === "staff";
   const viewingSelf = target === me.id;
   const monthKey = `${month.getFullYear()}-${pad(month.getMonth() + 1)}`;

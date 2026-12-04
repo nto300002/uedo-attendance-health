@@ -63,6 +63,12 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 4500);
+    return () => clearTimeout(timer);
+  }, [message]);
+
   const loadHealth = useCallback(async () => {
     const res = await fetch(`/api/setting/health?date=${date}`, { cache: "no-store" });
     const data = (await res.json()) as {

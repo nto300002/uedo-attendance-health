@@ -77,6 +77,12 @@ export default function Dashboard({
   const [message, setMessage] = useState("");
 
   useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 4500);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  useEffect(() => {
     setMe(initialUser);
     setTarget(initialUser.role === "admin" || initialUser.role === "staff" ? "all" : initialUser.id);
   }, [initialUser]);

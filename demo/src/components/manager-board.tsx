@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Pencil, Settings, Trash2, Users } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Pencil, Settings, Trash2, Users, X } from "lucide-react";
 import { deleteAttendance, saveAttendance, type AppUser, type Attendance, type HealthAlert } from "../lib/demo-store";
 import { healthScoreToLabel, isUnhealthyScore } from "../lib/health";
 
@@ -114,6 +114,7 @@ export default function ManagerBoard({
         <span className="all-users-label"><Users size={18} /> 全利用者の勤怠</span>
         <div className="manager-toolbar-actions">
           <button className={bulk ? "mode-button active" : "mode-button"} onClick={() => { setBulk(!bulk); setPicked([]); setGuestId(""); }}><CalendarDays size={16} /> 予定記入 {bulk ? "中" : ""}</button>
+          {bulk && <button type="button" className="mode-button mode-close-bulk" onClick={() => { setBulk(false); setPicked([]); setGuestId(""); }}><X size={15} /> 記入を閉じる</button>}
           {me.role !== "staff" && <button className="mode-button" onClick={onMyRecord}>自分の記録確認</button>}
           <span className="setting-btn-wrap">
             <span className="setting-always-tooltip" aria-hidden="true">権限変更もこちらから</span>
