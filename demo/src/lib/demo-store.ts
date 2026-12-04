@@ -6,6 +6,8 @@ export type AppUser = {
   id: string;
   email: string;
   name: string;
+  name_kana: string;
+  prefer_hiragana?: number;
   role: Role;
   created_at: string;
 };
@@ -99,12 +101,14 @@ function createSeedState(): DemoState {
   const tomorrow = todayDateKey(1);
 
   const users: AppUser[] = [
-    { id: "demo_staff", email: "staff@demo.asobe.local", name: "佐藤 職員", role: "staff", created_at: "2026-11-01T00:00:00.000Z" },
-    { id: "demo_admin", email: "admin@demo.asobe.local", name: "鈴木 管理者", role: "admin", created_at: "2026-11-01T00:01:00.000Z" },
-    { id: "demo_kiosk", email: "kiosk@demo.asobe.local", name: "共通端末", role: "kiosk", created_at: "2026-11-01T00:02:00.000Z" },
-    { id: "demo_user_taro", email: "", name: "山田 太郎", role: "participant", created_at: "2026-11-02T00:00:00.000Z" },
-    { id: "demo_user_hanako", email: "hanako@demo.asobe.local", name: "田中 花子", role: "participant", created_at: "2026-11-02T00:01:00.000Z" },
-    { id: "demo_user_kenta", email: "", name: "高橋 健太", role: "participant", created_at: "2026-11-02T00:02:00.000Z" },
+    { id: "demo_staff", email: "staff@demo.asobe.local", name: "佐藤 職員", name_kana: "さとう しょくいん", role: "staff", created_at: "2026-11-01T00:00:00.000Z" },
+    { id: "demo_admin", email: "admin@demo.asobe.local", name: "鈴木 管理者", name_kana: "すずき かんりしゃ", role: "admin", created_at: "2026-11-01T00:01:00.000Z" },
+    { id: "demo_kiosk", email: "kiosk@demo.asobe.local", name: "共通端末", name_kana: "", role: "kiosk", created_at: "2026-11-01T00:02:00.000Z" },
+    { id: "demo_user_taro", email: "", name: "山田 太郎", name_kana: "やまだ たろう", role: "participant", created_at: "2026-11-02T00:00:00.000Z" },
+    { id: "demo_user_hanako", email: "hanako@demo.asobe.local", name: "田中 花子", name_kana: "たなか はなこ", role: "participant", created_at: "2026-11-02T00:01:00.000Z" },
+    { id: "demo_user_kenta", email: "", name: "高橋 健太", name_kana: "たかはし けんた", role: "participant", created_at: "2026-11-02T00:02:00.000Z" },
+    { id: "demo_user_akiyama", email: "", name: "秋山 蓮", name_kana: "あきやま れん", prefer_hiragana: 1, role: "participant", created_at: "2026-11-02T00:03:00.000Z" },
+    { id: "demo_user_ando", email: "", name: "安藤 美咲", name_kana: "あんどう みさき", prefer_hiragana: 0, role: "participant", created_at: "2026-11-02T00:04:00.000Z" },
   ];
 
   const entries: Entry[] = [
@@ -538,13 +542,19 @@ export function getKioskMembers(date: string) {
   const state = loadState();
   return state.users
     .filter(u => u.role === "participant")
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .sort((a, b) => (a.name_kana || a.name).localeCompare(b.name_kana || b.name))
     .map(u => {
       const entry = state.entries.find(e => e.user_id === u.id && e.date === date);
       const hasTodayKioskHealth = Boolean(
         entry && entry.health_source === "kiosk" && (entry.health_score != null || entry.wants_interview === 1),
       );
-      return { id: u.id, name: u.name, hasTodayKioskHealth };
+      return {
+        id: u.id,
+        name: u.name,
+        nameKana: u.name_kana || "",
+        preferHiragana: u.prefer_hiragana === 1,
+        hasTodayKioskHealth,
+      };
     });
 }
 
@@ -644,7 +654,7 @@ export function getUsers() {
   return { me: getCurrentDemoUser(), users: [...state.users] };
 }
 
-export function addUser(name: string) {
+export function addUser(name: string, nameKana = "", preferHiragana = false) {
   const trimmed = name.trim();
   if (!trimmed) throw new Error("氏名を入力してください");
   const state = loadState();
@@ -652,13 +662,15 @@ export function addUser(name: string) {
     id: `member_${crypto.randomUUID()}`,
     email: "",
     name: trimmed,
+    name_kana: nameKana.trim(),
+    prefer_hiragana: preferHiragana ? 1 : 0,
     role: "participant",
     created_at: new Date().toISOString(),
   });
   saveState(state);
 }
 
-export function updateUser(id: string, name: string, role?: Role) {
+export function updateUser(id: string, name: string, nameKana?: string, preferHiragana?: boolean, role?: Role) {
   const state = loadState();
   const me = getCurrentDemoUser();
   const idx = state.users.findIndex(u => u.id === id);
@@ -671,7 +683,13 @@ export function updateUser(id: string, name: string, role?: Role) {
       throw new Error("職員権限では職員（staff）への昇格のみ可能です");
     }
   }
-  state.users[idx] = { ...target, name: name.trim(), ...(roleChanged && role ? { role } : {}) };
+  state.users[idx] = {
+    ...target,
+    name: name.trim(),
+    ...(nameKana !== undefined ? { name_kana: nameKana.trim() } : {}),
+    ...(preferHiragana !== undefined ? { prefer_hiragana: preferHiragana ? 1 : 0 } : {}),
+    ...(roleChanged && role ? { role } : {}),
+  };
   saveState(state);
 }
 

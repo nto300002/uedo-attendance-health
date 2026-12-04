@@ -6,6 +6,8 @@ export type AppUser = {
   id: string;
   email: string;
   name: string;
+  name_kana: string;
+  prefer_hiragana: number;
   role: Role;
   created_at: string;
 };
@@ -36,7 +38,7 @@ export type HealthAlert = {
 };
 
 // pin_hash / pin_salt を絶対に露出させないための明示カラム定義
-export const USER_PUBLIC_COLUMNS = "id, email, name, role, created_at";
+export const USER_PUBLIC_COLUMNS = "id, email, name, name_kana, prefer_hiragana, role, created_at";
 
 export function database() {
   if (!env.DB) throw new Error("Database is not configured");

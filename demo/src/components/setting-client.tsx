@@ -44,6 +44,8 @@ export default function SettingClient({
   const [editDraft, setEditDraft] = useState<HealthDraft>(emptyHealthDraft);
   const [users, setUsers] = useState<AppUser[]>([]);
   const [newMemberName, setNewMemberName] = useState("");
+  const [newMemberKana, setNewMemberKana] = useState("");
+  const [newMemberPreferHiragana, setNewMemberPreferHiragana] = useState(false);
   const [message, setMessage] = useState("");
 
   const loadHealth = useCallback(() => {
@@ -133,16 +135,18 @@ export default function SettingClient({
     try {
       const trimmed = newMemberName.trim();
       if (!trimmed) return;
-      addUser(trimmed);
+      addUser(trimmed, newMemberKana.trim(), newMemberPreferHiragana);
       setNewMemberName("");
+      setNewMemberKana("");
+      setNewMemberPreferHiragana(false);
       loadUsers();
       setMessage(`「${trimmed}」を利用者名簿に追加しました`);
     } catch (e) { setMessage((e as Error).message); }
   }
 
-  function handleUpdateUser(user: AppUser, name: string, role: Role) {
+  function handleUpdateUser(user: AppUser, name: string, nameKana: string, preferHiragana: boolean, role: Role) {
     try {
-      updateUser(user.id, name, user.id !== me.id && role !== user.role ? role : undefined);
+      updateUser(user.id, name, nameKana, preferHiragana, user.id !== me.id && role !== user.role ? role : undefined);
       loadUsers();
       setMessage("ユーザー情報を更新しました");
     } catch (e) { setMessage((e as Error).message); }
@@ -260,11 +264,16 @@ export default function SettingClient({
               <span className="count-pill">{users.length} 名</span>
             </div>
             <div className="add-member-box">
-              <label htmlFor="new-member-name">共通端末プルダウン用の利用者を追加</label>
-              <div className="add-member-row">
-                <input id="new-member-name" className="text-input" value={newMemberName} onChange={e => setNewMemberName(e.target.value)} maxLength={80} placeholder="例：山田 太郎" />
+              <label htmlFor="new-member-name">共通端末用の利用者を追加（氏名・ふりがな）</label>
+              <div className="add-member-row add-member-row-kana">
+                <input id="new-member-name" className="text-input" value={newMemberName} onChange={e => setNewMemberName(e.target.value)} maxLength={80} placeholder="氏名（例：秋山 太郎）" />
+                <input id="new-member-kana" className="text-input" value={newMemberKana} onChange={e => setNewMemberKana(e.target.value)} maxLength={120} placeholder="ふりがな（例：あきやま たろう）" />
                 <button type="button" className="add-member-btn" onClick={handleAddMember} disabled={!newMemberName.trim()}><UserPlus size={16} /> 利用者を追加</button>
               </div>
+              <label className="add-member-hiragana-check">
+                <input type="checkbox" checked={newMemberPreferHiragana} onChange={e => setNewMemberPreferHiragana(e.target.checked)} />
+                <span>共通端末でデフォルトをひらがな表示にする</span>
+              </label>
             </div>
             <div className="users-list">
               {users.map(user => <SettingUserRow key={user.id} user={user} me={me} onSave={handleUpdateUser} onDelete={handleDeleteUser} />)}
@@ -306,24 +315,34 @@ export default function SettingClient({
   );
 }
 
-function SettingUserRow({ user, me, onSave, onDelete }: { user: AppUser; me: AppUser; onSave: (u: AppUser, n: string, r: Role) => void; onDelete: (u: AppUser) => void }) {
+function SettingUserRow({ user, me, onSave, onDelete }: { user: AppUser; me: AppUser; onSave: (u: AppUser, n: string, k: string, ph: boolean, r: Role) => void; onDelete: (u: AppUser) => void }) {
   const [name, setName] = useState(user.name);
+  const [nameKana, setNameKana] = useState(user.name_kana || "");
+  const [preferHiragana, setPreferHiragana] = useState(user.prefer_hiragana === 1);
   const [role, setRole] = useState<Role>(user.role);
-  useEffect(() => { setName(user.name); setRole(user.role); }, [user.name, user.role]);
+  useEffect(() => { setName(user.name); setNameKana(user.name_kana || ""); setPreferHiragana(user.prefer_hiragana === 1); setRole(user.role); }, [user.name, user.name_kana, user.prefer_hiragana, user.role]);
   const isSelf = me.id === user.id;
   const canEditRole = !isSelf && (me.role === "admin" || (me.role === "staff" && user.role === "participant"));
+  const unchanged = name === user.name && nameKana.trim() === (user.name_kana || "") && preferHiragana === (user.prefer_hiragana === 1) && role === user.role;
   return (
     <div className="user-row">
       <div className="user-row-top">
         <span className="avatar large">{user.name.slice(0, 1).toUpperCase()}</span>
-        <div className="user-identity"><b>{user.name}{isSelf ? "（自分）" : ""}</b><span>{user.email || "名簿登録（メールなし）"}</span><small>ID: {user.id}</small></div>
+        <div className="user-identity"><b>{user.name}{isSelf ? "（自分）" : ""}{user.name_kana ? <em className="user-kana-tag">{user.name_kana}</em> : null}{user.prefer_hiragana === 1 ? <em className="user-hiragana-tag">ひらがな標準</em> : null}</b><span>{user.email || "名簿登録（メールなし）"}</span><small>ID: {user.id}</small></div>
         <span className="role-badge">{roleLabel[user.role] || user.role}</span>
       </div>
-      <div className="user-row-edit">
+      <div className="user-row-edit user-row-edit-kana">
         <label>ユーザー名<input value={name} onChange={e => setName(e.target.value)} maxLength={80} /></label>
+        <label>ふりがな（かな）<input value={nameKana} onChange={e => setNameKana(e.target.value)} maxLength={120} placeholder="例：あきやま たろう" /></label>
         <label>権限<select value={role} onChange={e => setRole(e.target.value as Role)} disabled={!canEditRole}>{me.role === "admin" ? <><option value="participant">利用者</option><option value="staff">職員</option><option value="admin">管理者</option><option value="kiosk">共通アカウント</option></> : <><option value={user.role}>{roleLabel[user.role] || user.role}</option>{user.role === "participant" && <option value="staff">職員（昇格）</option>}</>}</select></label>
-        <button className="small-save" disabled={!name.trim() || (name === user.name && role === user.role)} onClick={() => onSave(user, name, role)}>保存</button>
+        <button className="small-save" disabled={!name.trim() || unchanged} onClick={() => onSave(user, name, nameKana, preferHiragana, role)}>保存</button>
         {!isSelf && <button className="small-delete" disabled={me.role !== "admin" && user.role === "admin"} onClick={() => onDelete(user)}>削除</button>}
+      </div>
+      <div className="user-row-hiragana-bar">
+        <label className="user-hiragana-check">
+          <input type="checkbox" checked={preferHiragana} onChange={e => setPreferHiragana(e.target.checked)} />
+          <span>共通端末でデフォルトをひらがな表示にする</span>
+        </label>
       </div>
     </div>
   );

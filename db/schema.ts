@@ -1,7 +1,10 @@
 import { sqliteTable, text, integer, primaryKey, uniqueIndex } from "drizzle-orm/sqlite-core";
 export const users = sqliteTable("users", {
   id: text("id").primaryKey(), email: text("email").notNull(),
-  name: text("name").notNull(), role: text("role").notNull().default("participant"),
+  name: text("name").notNull(),
+  nameKana: text("name_kana").notNull().default(""),
+  preferHiragana: integer("prefer_hiragana").notNull().default(0),
+  role: text("role").notNull().default("participant"),
   createdAt: text("created_at").notNull(),
   pinHash: text("pin_hash").notNull().default(""),
   pinSalt: text("pin_salt").notNull().default(""),

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { HeartPulse, Trash2, X } from "lucide-react";
-import { HEALTH_LEVELS, SYMPTOM_OPTIONS, isUnhealthyScore } from "@/lib/health";
+import { HEALTH_LEVELS, SYMPTOM_OPTIONS, isUnhealthyScore, symptomOptionLabel } from "@/lib/health";
 
 export type HealthDraft = {
   healthScore: number | null;
@@ -23,20 +23,22 @@ export function HealthFormFields({
   disabled = false,
   allowClearScore = false,
   idPrefix = "health",
+  hiraganaMode = false,
 }: {
   value: HealthDraft;
   onChange: (next: HealthDraft) => void;
   disabled?: boolean;
   allowClearScore?: boolean;
   idPrefix?: string;
+  hiraganaMode?: boolean;
 }) {
   const showSymptomDropdown = isUnhealthyScore(value.healthScore);
 
   return (
     <>
       <div className="form-block">
-        <label>体調（5段階・良い順）</label>
-        <div className="health-score-grid" role="group" aria-label="体調（5段階）">
+        <label>{hiraganaMode ? "たいちょう（5だんかい・よいじゅん）" : "体調（5段階・良い順）"}</label>
+        <div className="health-score-grid" role="group" aria-label={hiraganaMode ? "たいちょう（5だんかい）" : "体調（5段階）"}>
           {HEALTH_LEVELS.map(level => {
             const chosen = value.healthScore === level.score;
             return (
@@ -56,7 +58,7 @@ export function HealthFormFields({
                 }}
               >
                 <strong>{level.score}</strong>
-                <span>{level.label}</span>
+                <span>{hiraganaMode ? level.hiraganaLabel : level.label}</span>
               </button>
             );
           })}
@@ -65,17 +67,19 @@ export function HealthFormFields({
 
       {showSymptomDropdown && (
         <div className="form-block">
-          <label htmlFor={`${idPrefix}-symptom`}>不調の原因・症状（任意）</label>
+          <label htmlFor={`${idPrefix}-symptom`}>
+            {hiraganaMode ? "ふちょうのげんいん・しょうじょう（にんい）" : "不調の原因・症状（任意）"}
+          </label>
           <select
             id={`${idPrefix}-symptom`}
             value={value.symptomCategory}
             onChange={e => onChange({ ...value, symptomCategory: e.target.value })}
             disabled={disabled}
           >
-            <option value="">（選択なし）</option>
+            <option value="">{hiraganaMode ? "（えらばない）" : "（選択なし）"}</option>
             {SYMPTOM_OPTIONS.map(option => (
               <option key={option} value={option}>
-                {option}
+                {symptomOptionLabel(option, hiraganaMode)}
               </option>
             ))}
           </select>
@@ -84,7 +88,13 @@ export function HealthFormFields({
 
       <div className="form-block">
         <label htmlFor={`${idPrefix}-symptom-detail`}>
-          {showSymptomDropdown ? "不調の詳細・備考（任意）" : "備考（自由記述・任意）"}
+          {showSymptomDropdown
+            ? hiraganaMode
+              ? "ふちょうのしょうさい・メモ（にんい）"
+              : "不調の詳細・備考（任意）"
+            : hiraganaMode
+              ? "メモ（じゆうきにゅう・にんい）"
+              : "備考（自由記述・任意）"}
         </label>
         <textarea
           id={`${idPrefix}-symptom-detail`}
@@ -95,8 +105,12 @@ export function HealthFormFields({
           rows={3}
           placeholder={
             showSymptomDropdown
-              ? "具体的な症状や原因（天候、睡眠、ストレスなど）があれば記入できます"
-              : "体調メモや伝えておきたいことがあれば自由に記入できます"
+              ? hiraganaMode
+                ? "ぐたいてきなしょうじょうやげんいん（てんこう、すいみん、ストレスなど）があればかけます"
+                : "具体的な症状や原因（天候、睡眠、ストレスなど）があれば記入できます"
+              : hiraganaMode
+                ? "たいちょうメモやつたえておきたいことがあればじゆうにかけます"
+                : "体調メモや伝えておきたいことがあれば自由に記入できます"
           }
         />
       </div>
@@ -110,8 +124,12 @@ export function HealthFormFields({
             disabled={disabled}
           />
           <span>
-            <b>職員・管理者との面談を希望する</b>
-            <small>相談したいことがある場合はチェックしてください</small>
+            <b>{hiraganaMode ? "しょくいんとのめんだんをきぼうする" : "職員との面談を希望する"}</b>
+            <small>
+              {hiraganaMode
+                ? "そうだんしたいことがあるばあいはチェックしてください"
+                : "相談したいことがある場合はチェックしてください"}
+            </small>
           </span>
         </label>
       </div>
