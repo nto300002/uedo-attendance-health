@@ -123,6 +123,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "権限がありません" }, { status: 403 });
   }
   await db.batch([
+    db.prepare("DELETE FROM app_sessions WHERE user_id=?").bind(id),
     db.prepare("DELETE FROM entries WHERE user_id=?").bind(id),
     db.prepare("DELETE FROM users WHERE id=?").bind(id),
   ]);

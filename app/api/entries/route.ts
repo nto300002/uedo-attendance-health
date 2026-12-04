@@ -1,51 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { database, getCurrentUser } from "../../server";
-import { healthScoreToLabel, SYMPTOM_OPTIONS } from "@/lib/health";
-
-const VALID_SYMPTOMS = new Set<string>(["", ...SYMPTOM_OPTIONS]);
-
-function isValidDate(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    Number.isFinite(Date.parse(value)) &&
-    new Date(value).toISOString().slice(0, 10) === value
-  );
-}
-
-function parseHealthFields(body: Record<string, unknown>, requireScore: boolean) {
-  const rawScore = body.healthScore;
-  let healthScore: number | null = null;
-  if (rawScore === null || rawScore === undefined || rawScore === "") {
-    if (requireScore) return null;
-    healthScore = null;
-  } else if (typeof rawScore === "number" && Number.isInteger(rawScore) && rawScore >= 1 && rawScore <= 5) {
-    healthScore = rawScore;
-  } else {
-    return null;
-  }
-
-  const isUnhealthy = healthScore !== null && healthScore <= 3;
-  const rawSymptomCategory = typeof body.symptomCategory === "string" ? body.symptomCategory.trim() : "";
-  const symptomCategory = isUnhealthy ? rawSymptomCategory : "";
-  if (!VALID_SYMPTOMS.has(symptomCategory)) return null;
-
-  const symptomDetail = typeof body.symptomDetail === "string" ? body.symptomDetail.trim() : "";
-  if (symptomDetail.length > 500) return null;
-
-  const wantsInterview =
-    body.wantsInterview === true ? 1 : body.wantsInterview === false || body.wantsInterview === undefined ? 0 : null;
-  if (wantsInterview === null) return null;
-
-  return {
-    healthScore,
-    healthLabel: healthScoreToLabel(healthScore),
-    symptomCategory,
-    symptomDetail,
-    wantsInterview,
-  };
-}
+import { isValidDate, parseHealthFields } from "@/lib/validation";
 
 async function resolveActor() {
   const identity = await getChatGPTUser();

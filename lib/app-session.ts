@@ -4,6 +4,7 @@ import { generateRandomToken, sha256Hex, OAUTH_TX_TTL_MS } from "./google-oidc-c
 
 export const SESSION_COOKIE = "uedo_attendance_session";
 export const IDLE_LIMIT_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_TOUCH_INTERVAL_MS = 60 * 60 * 1000;
 const COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
 
 export type ActiveSession = {
@@ -26,15 +27,27 @@ export async function getActiveSession(): Promise<ActiveSession | null> {
   const token = await requestToken();
   if (!token) return null;
   const now = Date.now();
-  const row = await db()
+  const tokenHash = await sha256Hex(token);
+  const database = db();
+  const row = await database
     .prepare("SELECT user_id, email, display_name, last_activity_ms FROM app_sessions WHERE token_hash = ?")
-    .bind(await sha256Hex(token))
+    .bind(tokenHash)
     .first<{ user_id: string; email: string; display_name: string; last_activity_ms: number }>();
   if (!row || !row.user_id || row.last_activity_ms <= now - IDLE_LIMIT_MS) return null;
+
+  let lastActivityMs = row.last_activity_ms;
+  if (now - lastActivityMs >= SESSION_TOUCH_INTERVAL_MS) {
+    await database
+      .prepare("UPDATE app_sessions SET last_activity_ms = ? WHERE token_hash = ? AND last_activity_ms > ?")
+      .bind(now, tokenHash, now - IDLE_LIMIT_MS)
+      .run();
+    lastActivityMs = now;
+  }
+
   const email = typeof row.email === "string" ? row.email : "";
   const displayName =
     typeof row.display_name === "string" && row.display_name ? row.display_name : email || row.user_id;
-  return { userId: row.user_id, email, displayName, expiresAt: row.last_activity_ms + IDLE_LIMIT_MS };
+  return { userId: row.user_id, email, displayName, expiresAt: lastActivityMs + IDLE_LIMIT_MS };
 }
 
 export async function touchSession(): Promise<void> {
@@ -54,12 +67,15 @@ export async function startSession(identity: {
 }): Promise<string> {
   const now = Date.now();
   const token = generateRandomToken(32);
-  await db()
-    .prepare(
-      "INSERT INTO app_sessions (token_hash, user_id, email, display_name, last_activity_ms, created_at_ms) VALUES (?, ?, ?, ?, ?, ?)",
-    )
-    .bind(await sha256Hex(token), identity.userId, identity.email, identity.displayName, now, now)
-    .run();
+  const database = db();
+  await database.batch([
+    database.prepare("DELETE FROM app_sessions WHERE last_activity_ms <= ?").bind(now - IDLE_LIMIT_MS),
+    database
+      .prepare(
+        "INSERT INTO app_sessions (token_hash, user_id, email, display_name, last_activity_ms, created_at_ms) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .bind(await sha256Hex(token), identity.userId, identity.email, identity.displayName, now, now),
+  ]);
   return token;
 }
 

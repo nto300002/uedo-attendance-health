@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { database, getCurrentUser, isManager } from "../../server";
+import { isValidDate as validDate } from "@/lib/validation";
 
 type Input = {
   dates?: unknown;
@@ -10,9 +11,6 @@ type Input = {
   planned?: unknown;
   attended?: unknown;
 };
-const validDate = (value: unknown): value is string =>
-  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 
 async function context() {
   const identity = await getChatGPTUser();

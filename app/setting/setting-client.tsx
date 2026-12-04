@@ -1,10 +1,12 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, HeartPulse, LogOut, Pencil, Search, ShieldCheck, Trash2, UserPlus, Users, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, HeartPulse, LogOut, Pencil, Search, ShieldCheck, UserPlus, Users, X } from "lucide-react";
 import type { AppUser } from "../server";
 import { healthScoreToLabel, isUnhealthyScore } from "@/lib/health";
 import { matchesKanaSearch } from "@/lib/kana";
-import { HealthFormFields, emptyHealthDraft, type HealthDraft } from "../health-fields";
+import { emptyHealthDraft, type HealthDraft } from "../health-fields";
+import { SettingHealthEditModal } from "./setting-health-modal";
+import { SettingUserRow } from "./setting-user-row";
 
 type SettingHealthItem = {
   user_id: string;
@@ -589,61 +591,17 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
         )}
       </main>
       {editingItem && (
-        <div
-          className="health-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="setting-health-edit-title"
-          onClick={e => {
-            if (e.target === e.currentTarget && !busy) setEditingItem(null);
-          }}
-        >
-          <div className="health-modal">
-            <div className="health-modal-header">
-              <div className="health-modal-title">
-                <div className="heading-icon green"><HeartPulse size={21} /></div>
-                <div>
-                  <span className="section-label">EDIT MEMBER HEALTH</span>
-                  <h2 id="setting-health-edit-title">{editingItem.name}さんの体調を編集</h2>
-                  <p className="health-modal-date">{formatDate(date)}</p>
-                </div>
-              </div>
-              <button type="button" className="icon-button" onClick={() => setEditingItem(null)} disabled={busy} aria-label="閉じる">
-                <X size={19} />
-              </button>
-            </div>
-            <div className="health-modal-body">
-              <HealthFormFields
-                value={editDraft}
-                onChange={setEditDraft}
-                disabled={busy}
-                allowClearScore={false}
-                idPrefix="setting-edit-health"
-              />
-            </div>
-            <div className="health-modal-actions">
-              <button type="button" className="secondary-button" onClick={() => setEditingItem(null)} disabled={busy}>
-                キャンセル
-              </button>
-              <button
-                type="button"
-                className="save-button"
-                onClick={saveEditedHealth}
-                disabled={busy || editDraft.healthScore == null}
-              >
-                {busy ? "保存中…" : "体調を保存する"}
-              </button>
-            </div>
-            {editingItem.health_score != null && (
-              <div className="health-modal-delete-row">
-                <button type="button" className="modal-delete-btn" onClick={deleteEditedHealth} disabled={busy}>
-                  <Trash2 size={15} />
-                  <span>この日の体調記録を削除する</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        <SettingHealthEditModal
+          memberName={editingItem.name}
+          dateLabel={formatDate(date)}
+          hasExistingScore={editingItem.health_score != null}
+          value={editDraft}
+          busy={busy}
+          onChange={setEditDraft}
+          onSave={saveEditedHealth}
+          onDelete={deleteEditedHealth}
+          onClose={() => setEditingItem(null)}
+        />
       )}
       <div className="setting-tabs-dock">
         <div className="setting-tabs" role="tablist" aria-label="管理メニュー">
@@ -668,123 +626,6 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
         </div>
       </div>
       <footer className="footer">asobe出席体調管理アプリ <span>毎日の記録を大切に。</span></footer>
-    </div>
-  );
-}
-
-function SettingUserRow({
-  user,
-  me,
-  busy,
-  onSave,
-  onDelete,
-}: {
-  user: AppUser;
-  me: AppUser;
-  busy: boolean;
-  onSave: (u: AppUser, n: string, k: string, ph: boolean, r: string) => void;
-  onDelete: (u: AppUser) => void;
-}) {
-  const [name, setName] = useState(user.name);
-  const [nameKana, setNameKana] = useState(user.name_kana || "");
-  const [preferHiragana, setPreferHiragana] = useState(user.prefer_hiragana === 1);
-  const [role, setRole] = useState<AppUser["role"]>(user.role);
-  useEffect(() => {
-    setName(user.name);
-    setNameKana(user.name_kana || "");
-    setPreferHiragana(user.prefer_hiragana === 1);
-    setRole(user.role);
-  }, [user.name, user.name_kana, user.prefer_hiragana, user.role]);
-
-  const isSelf = me.id === user.id;
-  // 管理者: 自分以外の全ロール変更可 / 職員: 自分以外かつ admin/staff/kiosk 以外（participant）を staff へ昇格可
-  const canEditRole =
-    !isSelf && (me.role === "admin" || (me.role === "staff" && user.role === "participant"));
-  const unchanged =
-    name === user.name &&
-    nameKana.trim() === (user.name_kana || "") &&
-    preferHiragana === (user.prefer_hiragana === 1) &&
-    role === user.role;
-
-  return (
-    <div className="user-row">
-      <div className="user-row-top">
-        <span className="avatar large">{user.name.slice(0, 1).toUpperCase()}</span>
-        <div className="user-identity">
-          <b>
-            {user.name}{isSelf ? "（自分）" : ""}
-            {user.name_kana ? <em className="user-kana-tag">{user.name_kana}</em> : null}
-            {user.prefer_hiragana === 1 ? <em className="user-hiragana-tag">ひらがな標準</em> : null}
-          </b>
-          <span>{user.email || "名簿登録（メールなし）"}</span>
-          <small>ID: {user.id}</small>
-        </div>
-        <span className="role-badge">{roleLabel[user.role] || user.role}</span>
-      </div>
-      <div className="user-row-edit user-row-edit-kana">
-        <label>
-          ユーザー名
-          <input value={name} onChange={e => setName(e.target.value)} maxLength={80} />
-        </label>
-        <label>
-          ふりがな（かな）
-          <input
-            value={nameKana}
-            onChange={e => setNameKana(e.target.value)}
-            maxLength={120}
-            placeholder="例：あきやま たろう"
-          />
-        </label>
-        <label>
-          権限
-          <select
-            value={role}
-            onChange={e => setRole(e.target.value as AppUser["role"])}
-            disabled={!canEditRole}
-          >
-            {me.role === "admin" ? (
-              <>
-                <option value="participant">利用者</option>
-                <option value="staff">職員</option>
-                <option value="admin">管理者</option>
-                <option value="kiosk">共通アカウント</option>
-              </>
-            ) : (
-              <>
-                <option value={user.role}>{roleLabel[user.role] || user.role}</option>
-                {user.role === "participant" && <option value="staff">職員（昇格）</option>}
-              </>
-            )}
-          </select>
-        </label>
-        <button
-          className="small-save"
-          disabled={busy || !name.trim() || unchanged}
-          onClick={() => onSave(user, name, nameKana, preferHiragana, role)}
-        >
-          保存
-        </button>
-        {!isSelf && (
-          <button
-            className="small-delete"
-            disabled={busy || (me.role !== "admin" && user.role === "admin")}
-            onClick={() => onDelete(user)}
-          >
-            削除
-          </button>
-        )}
-      </div>
-      <div className="user-row-hiragana-bar">
-        <label className="user-hiragana-check">
-          <input
-            type="checkbox"
-            checked={preferHiragana}
-            onChange={e => setPreferHiragana(e.target.checked)}
-            disabled={busy}
-          />
-          <span>共通端末でデフォルトをひらがな表示にする</span>
-        </label>
-      </div>
     </div>
   );
 }

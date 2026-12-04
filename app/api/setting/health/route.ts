@@ -1,20 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { database, getCurrentUser, isManager } from "@/app/server";
-import { healthScoreToLabel, SYMPTOM_OPTIONS } from "@/lib/health";
+import { isValidDate, parseHealthFields } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
-
-const VALID_SYMPTOMS = new Set<string>(["", ...SYMPTOM_OPTIONS]);
-
-function isValidDate(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    Number.isFinite(Date.parse(value)) &&
-    new Date(value).toISOString().slice(0, 10) === value
-  );
-}
 
 export async function GET(request: NextRequest) {
   const identity = await getChatGPTUser();
@@ -84,32 +73,14 @@ export async function PUT(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const userId = typeof body?.userId === "string" ? body.userId.trim() : "";
   const date = body?.date;
-  const rawScore = body?.healthScore;
 
-  if (
-    !body ||
-    !userId ||
-    !isValidDate(date) ||
-    typeof rawScore !== "number" ||
-    !Number.isInteger(rawScore) ||
-    rawScore < 1 ||
-    rawScore > 5
-  ) {
+  if (!body || !userId || !isValidDate(date)) {
     return NextResponse.json({ error: "対象者・日付・体調（5段階）を確認してください" }, { status: 400 });
   }
-
-  const isUnhealthy = rawScore <= 3;
-  const rawSymptom = typeof body.symptomCategory === "string" ? body.symptomCategory.trim() : "";
-  const symptomCategory = isUnhealthy ? rawSymptom : "";
-  if (!VALID_SYMPTOMS.has(symptomCategory)) {
-    return NextResponse.json({ error: "不調の原因・症状の指定が不正です" }, { status: 400 });
+  const health = parseHealthFields(body, true);
+  if (!health) {
+    return NextResponse.json({ error: "体調・症状・備考の入力内容を確認してください" }, { status: 400 });
   }
-
-  const symptomDetail = typeof body.symptomDetail === "string" ? body.symptomDetail.trim() : "";
-  if (symptomDetail.length > 500) {
-    return NextResponse.json({ error: "備考は500文字以内で入力してください" }, { status: 400 });
-  }
-  const wantsInterview = body.wantsInterview === true ? 1 : 0;
 
   const db = database();
   const targetUser = await db
@@ -148,11 +119,11 @@ export async function PUT(request: NextRequest) {
     .bind(
       userId,
       date,
-      healthScoreToLabel(rawScore),
-      rawScore,
-      symptomCategory,
-      symptomDetail,
-      wantsInterview,
+      health.healthLabel,
+      health.healthScore,
+      health.symptomCategory,
+      health.symptomDetail,
+      health.wantsInterview,
       nextSource,
       new Date().toISOString(),
     )

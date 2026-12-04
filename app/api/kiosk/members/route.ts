@@ -1,17 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { database, getCurrentUser } from "@/app/server";
+import { isValidDate } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
-
-function isValidDate(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    Number.isFinite(Date.parse(value)) &&
-    new Date(value).toISOString().slice(0, 10) === value
-  );
-}
 
 export async function GET(request: NextRequest) {
   const identity = await getChatGPTUser();
