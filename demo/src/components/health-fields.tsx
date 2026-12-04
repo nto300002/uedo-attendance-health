@@ -121,7 +121,7 @@ export function HealthFormFields({
                 ) : (
                   <img
                     className="health-score-img"
-                    src={`/health-icons/health-${level.score}.jpg?v=2`}
+                    src={`/health-icons/health-${level.score}.jpg?v=3`}
                     alt=""
                     aria-hidden="true"
                   />
