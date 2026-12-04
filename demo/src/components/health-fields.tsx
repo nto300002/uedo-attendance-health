@@ -1,30 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { HeartPulse, Trash2, X } from "lucide-react";
 import { HEALTH_LEVELS, SYMPTOM_OPTIONS, isUnhealthyScore, symptomOptionLabel } from "@/lib/health";
-
-type HealthVisualMode = "emoji" | "image";
-const VISUAL_MODE_STORAGE_KEY = "asobe_demo_health_visual_v1";
-const VISUAL_MODE_EVENT = "asobe-demo-health-visual-change";
-
-const HEALTH_EMOJI: Record<5 | 4 | 3 | 2 | 1, string> = {
-  5: "😄",
-  4: "🙂",
-  3: "😐",
-  2: "😣",
-  1: "😫",
-};
-
-function readVisualMode(): HealthVisualMode {
-  if (typeof window === "undefined") return "emoji";
-  return window.localStorage.getItem(VISUAL_MODE_STORAGE_KEY) === "image" ? "image" : "emoji";
-}
-
-function writeVisualMode(mode: HealthVisualMode) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(VISUAL_MODE_STORAGE_KEY, mode);
-  window.dispatchEvent(new CustomEvent(VISUAL_MODE_EVENT, { detail: mode }));
-}
 
 export type HealthDraft = {
   healthScore: number | null;
@@ -56,48 +33,12 @@ export function HealthFormFields({
   hiraganaMode?: boolean;
 }) {
   const showSymptomDropdown = isUnhealthyScore(value.healthScore);
-  const [visualMode, setVisualMode] = useState<HealthVisualMode>(readVisualMode);
-
-  useEffect(() => {
-    const sync = () => setVisualMode(readVisualMode());
-    window.addEventListener(VISUAL_MODE_EVENT, sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener(VISUAL_MODE_EVENT, sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
-
-  function switchVisualMode(next: HealthVisualMode) {
-    setVisualMode(next);
-    writeVisualMode(next);
-  }
 
   return (
     <>
       <div className="form-block">
-        <div className="health-score-header-row">
-          <label>{hiraganaMode ? "たいちょう（5だんかい・よいじゅん）" : "体調（5段階・良い順）"}</label>
-          <div className="health-visual-toggle" role="group" aria-label="アイコン表示切替">
-            <button
-              type="button"
-              className={`health-visual-btn ${visualMode === "emoji" ? "active" : ""}`}
-              aria-pressed={visualMode === "emoji"}
-              onClick={() => switchVisualMode("emoji")}
-            >
-              😄 {hiraganaMode ? "えもじver" : "絵文字ver"}
-            </button>
-            <button
-              type="button"
-              className={`health-visual-btn ${visualMode === "image" ? "active" : ""}`}
-              aria-pressed={visualMode === "image"}
-              onClick={() => switchVisualMode("image")}
-            >
-              🎨 {hiraganaMode ? "AIがぞうver" : "AI画像ver"}
-            </button>
-          </div>
-        </div>
-        <div className={`health-score-grid visual-${visualMode}`} role="group" aria-label={hiraganaMode ? "たいちょう（5だんかい）" : "体調（5段階）"}>
+        <label>{hiraganaMode ? "たいちょう（5だんかい・よいじゅん）" : "体調（5段階・良い順）"}</label>
+        <div className="health-score-grid visual-image" role="group" aria-label={hiraganaMode ? "たいちょう（5だんかい）" : "体調（5段階）"}>
           {HEALTH_LEVELS.map(level => {
             const chosen = value.healthScore === level.score;
             return (
@@ -116,16 +57,12 @@ export function HealthFormFields({
                   });
                 }}
               >
-                {visualMode === "emoji" ? (
-                  <span className="health-score-emoji" aria-hidden="true">{HEALTH_EMOJI[level.score]}</span>
-                ) : (
-                  <img
-                    className="health-score-img"
-                    src={`/health-icons/health-${level.score}.jpg?v=3`}
-                    alt=""
-                    aria-hidden="true"
-                  />
-                )}
+                <img
+                  className="health-score-img"
+                  src={`/health-icons/health-${level.score}.jpg?v=3`}
+                  alt=""
+                  aria-hidden="true"
+                />
                 <strong>{level.score}</strong>
                 <span>{hiraganaMode ? level.hiraganaLabel : level.label}</span>
               </button>

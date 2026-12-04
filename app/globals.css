@@ -269,3 +269,8 @@
 .mode-close-bulk{background:#fff5f4;border-color:#e8c4c1;color:#9f423d}
 .mode-close-bulk:hover{background:#fdebe9;border-color:#d89d98}
 @media(max-width:640px){.notice{top:12px;right:12px;left:12px;max-width:none}}
+
+/* 5段階体調 AI画像アイコン */
+.health-score-grid.visual-image .health-score-btn{padding:9px 6px 9px;gap:4px}
+.health-score-img{width:50px;height:50px;border-radius:12px;object-fit:cover;display:block;box-shadow:0 2px 8px rgba(20,54,40,.1);border:1px solid rgba(38,141,104,.14)}
+@media(max-width:560px){.health-score-img{width:40px;height:40px;border-radius:10px}}
