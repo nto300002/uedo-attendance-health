@@ -38,6 +38,11 @@ export function HealthFormFields({
     <>
       <div className="form-block">
         <label>{hiraganaMode ? "たいちょう（5だんかい・よいじゅん）" : "体調（5段階・良い順）"}</label>
+        <div className="health-scale-gauge" aria-hidden="true">
+          <span className="health-scale-label good">{hiraganaMode ? "よい" : "良い"}</span>
+          <span className="health-scale-arrow"><span className="health-scale-bar" /></span>
+          <span className="health-scale-label bad">{hiraganaMode ? "わるい" : "悪い"}</span>
+        </div>
         <div className="health-score-grid visual-image" role="group" aria-label={hiraganaMode ? "たいちょう（5だんかい）" : "体調（5段階）"}>
           {HEALTH_LEVELS.map(level => {
             const chosen = value.healthScore === level.score;
@@ -59,7 +64,7 @@ export function HealthFormFields({
               >
                 <img
                   className="health-score-img"
-                  src={`/health-icons/health-${level.score}.jpg`}
+                  src={`/health-icons/health-${level.score}.jpg?v=5`}
                   alt=""
                   aria-hidden="true"
                 />

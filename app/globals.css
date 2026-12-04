@@ -274,3 +274,12 @@
 .health-score-grid.visual-image .health-score-btn{padding:9px 6px 9px;gap:4px}
 .health-score-img{width:50px;height:50px;border-radius:12px;object-fit:cover;display:block;box-shadow:0 2px 8px rgba(20,54,40,.1);border:1px solid rgba(38,141,104,.14)}
 @media(max-width:560px){.health-score-img{width:40px;height:40px;border-radius:10px}}
+
+/* 体調 良い → 悪い 矢印ゲージ */
+.health-scale-gauge{display:flex;align-items:center;gap:10px;margin:0 2px 10px}
+.health-scale-label{font-size:12px;font-weight:800;letter-spacing:.04em;white-space:nowrap}
+.health-scale-label.good{color:#1f7f5a}
+.health-scale-label.bad{color:#41699c}
+.health-scale-arrow{flex:1;display:flex;align-items:center}
+.health-scale-bar{flex:1;height:6px;border-radius:999px 0 0 999px;background:linear-gradient(90deg,#49b885 0%,#ebd071 42%,#9bc0e4 76%,#5b84ba 100%)}
+.health-scale-arrow::after{content:"";width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:10px solid #5b84ba;flex-shrink:0}
