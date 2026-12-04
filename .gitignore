@@ -43,3 +43,7 @@ yarn-error.log*
 
 # OS metadata
 .DS_Store
+
+# Static demo build artifacts
+demo/node_modules
+demo/dist
