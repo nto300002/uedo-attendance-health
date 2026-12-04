@@ -282,3 +282,15 @@
 .mode-close-bulk{background:#fff5f4;border-color:#e8c4c1;color:#9f423d}
 .mode-close-bulk:hover{background:#fdebe9;border-color:#d89d98}
 @media(max-width:640px){.notice{top:72px;right:12px;left:12px;max-width:none}}
+
+/* デモ実験：5段階体調 絵文字ver / AI画像ver 切替 */
+.health-score-header-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.health-score-header-row label{margin-bottom:0}
+.health-visual-toggle{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:#eef5f1;border:1px solid #d5e5dc}
+.health-visual-btn{border:0;background:transparent;color:#476c5b;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+.health-visual-btn.active{background:#268d68;color:#fff;box-shadow:0 2px 6px rgba(38,141,104,.24)}
+.health-score-grid.visual-emoji .health-score-btn{padding:10px 6px 9px;gap:3px}
+.health-score-grid.visual-image .health-score-btn{padding:9px 6px 9px;gap:4px}
+.health-score-emoji{font-size:28px;line-height:1.15;display:block}
+.health-score-img{width:50px;height:50px;border-radius:12px;object-fit:cover;display:block;box-shadow:0 2px 8px rgba(20,54,40,.1);border:1px solid rgba(38,141,104,.14)}
+@media(max-width:560px){.health-score-emoji{font-size:23px}.health-score-img{width:40px;height:40px;border-radius:10px}}
