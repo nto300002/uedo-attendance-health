@@ -55,7 +55,7 @@ export default function Dashboard({
   onOpenSetting,
 }: {
   initialUser: AppUser;
-  onOpenSetting: () => void;
+  onOpenSetting: (date?: string) => void;
 }) {
   const today = useMemo(() => new Date(), []);
   const todayKey = useMemo(() => dateKey(today), [today]);
@@ -193,7 +193,7 @@ export default function Dashboard({
             </span>
           </span>
           {manager && (
-            <button type="button" className="icon-button" onClick={onOpenSetting} aria-label="設定・体調管理">
+            <button type="button" className="icon-button" onClick={() => onOpenSetting()} aria-label="設定・体調管理">
               <Settings size={21} />
             </button>
           )}

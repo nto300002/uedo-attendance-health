@@ -26,6 +26,7 @@ export default function App() {
   const [page, setPage] = useState<"home" | "setting">(() =>
     window.location.hash === "#/setting" ? "setting" : "home",
   );
+  const [settingDate, setSettingDate] = useState<string | undefined>(undefined);
   const [resetKey, setResetKey] = useState(0);
 
   useEffect(() => {
@@ -36,7 +37,10 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
-  function navigate(nextPage: "home" | "setting") {
+  function navigate(nextPage: "home" | "setting", date?: string) {
+    if (nextPage === "setting") {
+      setSettingDate(date);
+    }
     window.location.hash = nextPage === "setting" ? "#/setting" : "#/";
     setPage(nextPage);
   }
@@ -91,15 +95,16 @@ export default function App() {
         <KioskBoard key={`kiosk-${resetKey}`} initialUser={user} />
       ) : showSetting ? (
         <SettingClient
-          key={`setting-${user.id}-${resetKey}`}
+          key={`setting-${user.id}-${settingDate ?? "today"}-${resetKey}`}
           initialUser={user}
+          initialDate={settingDate}
           onBack={() => navigate("home")}
         />
       ) : (
         <Dashboard
           key={`dash-${user.id}-${resetKey}`}
           initialUser={user}
-          onOpenSetting={() => navigate("setting")}
+          onOpenSetting={(date?: string) => navigate("setting", date)}
         />
       )}
     </>
