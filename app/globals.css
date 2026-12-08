@@ -300,3 +300,41 @@
 .popover-name-only{border:1px solid #dbe7e0;background:#f7fbf9;color:#1e3a2d;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;cursor:pointer;transition:background .12s,border-color .12s}
 .popover-name-only:hover{background:#e8f5ee;border-color:#268d68}
 @media(max-width:860px){.add-member-row-location{grid-template-columns:1fr}.user-row-edit-location{grid-template-columns:1fr 1fr}}
+
+/* カレンダーホバーポップオーバー：面談希望・体調不良の人数サマリー（クリックで/setting体調管理へ遷移） */
+.day-popover.day-popover-summary{flex-direction:column;gap:8px;width:210px;padding:12px 14px;text-decoration:none;color:inherit;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.manager-day:hover .day-popover.day-popover-summary,.manager-day:focus-within .day-popover.day-popover-summary{display:flex}
+.day-popover.day-popover-summary:hover{border-color:#268d68;background:#f7fcf9;box-shadow:0 12px 28px rgba(24,78,56,.18)}
+.popover-summary-date{font-size:13px;font-weight:800;color:#1e3a2d;padding-bottom:6px;border-bottom:1px solid #e7f0eb}
+.popover-summary-counts{display:flex;flex-direction:column;gap:6px}
+.popover-count-row{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;padding:5px 9px;border-radius:8px}
+.popover-count-row.interview{background:#eef4ff;color:#2752a6}
+.popover-count-row.unhealthy{background:#fff6e5;color:#9d5810}
+.popover-count-row b{font-size:14px}
+.popover-summary-link-hint{font-size:11.5px;font-weight:700;color:#217a58;text-align:right;margin-top:2px}
+
+/* 本日の体調・面談希望リンクバー（右寄せ・上下余白なし・クリックで/setting体調管理へ遷移） */
+.daily-health-link{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;width:100%;margin:0 0 14px;padding:0 10px;border:0;background:transparent;color:#274437;text-decoration:none;font-size:13px;font-weight:700;cursor:pointer;line-height:1.4}
+.daily-health-link:hover .daily-health-link-title,.daily-health-link:hover .daily-health-link-arrow{color:#1f7a5a;text-decoration:underline}
+.daily-health-link-title{color:#2f5242}
+.daily-health-link-arrow{color:#217a58;font-weight:800}
+
+/* カレンダー天候アイコン（左上左寄せ）& ホバー気温・気圧表示 */
+.manager-weather-icon{position:absolute;top:6px;left:7px;display:inline-flex;align-items:center;justify-content:center;pointer-events:none;z-index:2;line-height:1}
+.popover-weather{background:#f5f9fc;border:1px solid #d9e7f0;border-radius:10px;padding:9px 11px;font-size:12.5px;color:#274454}
+.popover-weather.has-below{margin-bottom:10px}
+.popover-weather-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.popover-weather-main{display:inline-flex;align-items:center;gap:6px}
+.popover-weather-main b{font-size:13px;color:#1e3746}
+.popover-weather-city{font-size:11px;color:#6b8391;background:#e8f1f7;padding:1px 6px;border-radius:999px}
+.popover-weather-temps{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:12px}
+.popover-weather-temps .temp-max{color:#c95836}
+.popover-weather-temps .temp-min{color:#2f6fa3}
+.popover-weather-pressure{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:7px;padding-top:7px;border-top:1px dashed #d3e2ec;font-size:12px;color:#335061}
+.pressure-diff{font-size:11.5px;font-weight:700;color:#4e6c7c}
+.pressure-diff.down{color:#b8532a}
+.pressure-badge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px}
+.pressure-badge.danger{background:#fdeceb;color:#b8332a;border:1px solid #f4c2be}
+.pressure-badge.warn{background:#fef5e4;color:#9d5f12;border:1px solid #f1d4a3}
+.pressure-badge.normal{background:#e9f6ef;color:#237556;border:1px solid #bfe2ce}
+@media(max-width:640px){.manager-weather-icon{top:4px;left:4px}}

@@ -45,11 +45,19 @@ const formatDate = (s: string) => {
   return `${y}年${m}月${d}日（${weekdays[new Date(y, m - 1, d).getDay()]}）`;
 };
 
-export default function SettingClient({ initialUser, signOutPath }: { initialUser: AppUser; signOutPath: string }) {
+export default function SettingClient({
+  initialUser,
+  initialDate,
+  signOutPath,
+}: {
+  initialUser: AppUser;
+  initialDate?: string;
+  signOutPath: string;
+}) {
   const todayKey = useMemo(() => dateKey(new Date()), []);
   const [tab, setTab] = useState<"health" | "roles">("health");
   const [me, setMe] = useState<AppUser>(initialUser);
-  const [date, setDate] = useState(todayKey);
+  const [date, setDate] = useState(initialDate || todayKey);
   const [filter, setFilter] = useState<HealthFilter>("all");
   const [healthSearch, setHealthSearch] = useState("");
   const [showStaff, setShowStaff] = useState(false);

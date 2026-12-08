@@ -1,8 +1,22 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, MapPin, Pencil, Settings, Users, X } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Cloud, CloudFog, CloudLightning, CloudRain, CloudSun, MapPin, Pencil, Settings, Snowflake, Sun, Users, X } from "lucide-react";
 import type { AppUser, Attendance, HealthAlert } from "./server";
-import { healthScoreToLabel, isUnhealthyScore } from "@/lib/health";
+import { isUnhealthyScore } from "@/lib/health";
+import { getPressureAlert, weatherMeta, type DailyWeather, type WeatherKind } from "@/lib/weather";
+
+function WeatherGlyph({ kind, color, size = 14 }: { kind: WeatherKind; color?: string; size?: number }) {
+  const props = { size, color, strokeWidth: 2.1 };
+  switch (kind) {
+    case "sun": return <Sun {...props} />;
+    case "cloud-sun": return <CloudSun {...props} />;
+    case "cloud": return <Cloud {...props} />;
+    case "fog": return <CloudFog {...props} />;
+    case "rain": return <CloudRain {...props} />;
+    case "snow": return <Snowflake {...props} />;
+    case "thunder": return <CloudLightning {...props} />;
+  }
+}
 
 const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -21,6 +35,7 @@ type Props = {
 export default function ManagerBoard({ me, users, attendance, healthAlerts, month, selected, busy, onMonth, onSelected, onRefresh, onMessage, onMyRecord }: Props) {
   const [bulk, setBulk] = useState(false);
   const [locationFilter, setLocationFilter] = useState<"all" | "agetsuchi" | "nomizo">("all");
+  const [weatherByDate, setWeatherByDate] = useState<Record<string, DailyWeather>>({});
   const [picked, setPicked] = useState<string[]>([]);
   const [personMode, setPersonMode] = useState<"registered" | "guest">("registered");
   const [userId, setUserId] = useState("");
@@ -58,6 +73,16 @@ export default function ManagerBoard({ me, users, attendance, healthAlerts, mont
   );
   useEffect(() => { setPicked([]); setGuestId(""); }, [monthKey]);
   useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/weather?month=${monthKey}`, { cache: "no-store" })
+      .then(res => (res.ok ? (res.json() as Promise<{ items?: Record<string, DailyWeather> }>) : null))
+      .then(data => {
+        if (!cancelled && data?.items) setWeatherByDate(data.items);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [monthKey]);
+  useEffect(() => {
     if (!visibleUsers.length) { setUserId(""); return; }
     if (!userId || !visibleUsers.some(u => u.id === userId)) {
       setUserId(visibleUsers.find(u => u.role === "participant")?.id || visibleUsers[0].id);
@@ -65,28 +90,6 @@ export default function ManagerBoard({ me, users, attendance, healthAlerts, mont
   }, [visibleUsers, userId]);
   const selectedRows = visibleAttendance.filter(item => item.date === selected);
   const selectedHealthRecords = visibleHealthAlerts.filter(item => item.date === selected);
-  const selectedHealthByUser = useMemo(() => {
-    const map = new Map<string, HealthAlert>();
-    for (const item of selectedHealthRecords) map.set(item.user_id, item);
-    return map;
-  }, [selectedHealthRecords]);
-  const selectedHealthUserList = useMemo(() => {
-    return [...visibleUsers]
-      .map(user => ({ user, record: selectedHealthByUser.get(user.id) ?? null }))
-      .sort((a, b) => {
-        const rank = (r: HealthAlert | null) => {
-          if (!r) return 4;
-          if (isUnhealthyScore(r.health_score)) return 1;
-          if (r.wants_interview === 1) return 2;
-          return 3;
-        };
-        return (
-          rank(a.record) - rank(b.record) ||
-          (a.record?.health_score ?? 99) - (b.record?.health_score ?? 99) ||
-          a.user.name.localeCompare(b.user.name)
-        );
-      });
-  }, [visibleUsers, selectedHealthByUser]);
   const selectedUnhealthyCount = selectedHealthRecords.filter(r => isUnhealthyScore(r.health_score)).length;
   const selectedInterviewCount = selectedHealthRecords.filter(r => r.wants_interview === 1).length;
   const isSelectedToday = selected === keyOf(new Date());
@@ -148,46 +151,18 @@ export default function ManagerBoard({ me, users, attendance, healthAlerts, mont
         </div>
       </div>
       {!bulk && (
-        <details className="daily-health-collapsible">
-          <summary className="daily-health-summary">
-            <span className="daily-health-summary-title">
-              {isSelectedToday ? "本日の全利用者 体調・面談希望" : `${readable(selected)}の全利用者 体調・面談希望`}
-            </span>
-            <span className="daily-health-summary-meta">
-              <span>記録 {selectedHealthRecords.length}/{visibleUsers.length}名</span>
-              {selectedUnhealthyCount > 0 && <span className="summary-chip warn">⚠️ {selectedUnhealthyCount}</span>}
-              {selectedInterviewCount > 0 && <span className="summary-chip interview">💬 {selectedInterviewCount}</span>}
-            </span>
-          </summary>
-          <div className="daily-health-list">
-            {selectedHealthUserList.map(({ user, record }) => (
-              <div
-                key={user.id}
-                className={`daily-health-row ${record && isUnhealthyScore(record.health_score) ? "unhealthy" : record ? "healthy" : "empty"}`}
-              >
-                <div className="popover-alert-head">
-                  <b>{user.name}</b>
-                  <div className="popover-alert-badges">
-                    {record?.health_score != null ? (
-                      <span className={`score-pill ${isUnhealthyScore(record.health_score) ? "unhealthy" : "good"}`}>
-                        {record.health_score}/5 {healthScoreToLabel(record.health_score)}
-                      </span>
-                    ) : (
-                      <span className="score-pill unset">未入力</span>
-                    )}
-                    {record?.wants_interview === 1 && <span className="interview-pill">面談希望</span>}
-                  </div>
-                </div>
-                {record?.symptom_category && (
-                  <div className="popover-alert-category">原因・症状: {record.symptom_category}</div>
-                )}
-                {record?.symptom_detail && (
-                  <p className="popover-alert-detail">{record.symptom_detail}</p>
-                )}
-              </div>
-            ))}
-          </div>
-        </details>
+        <a
+          className="daily-health-link"
+          href={`/setting?date=${selected}`}
+          aria-label={`${readable(selected)}の体調管理を開く（面談希望${selectedInterviewCount}名、体調不良${selectedUnhealthyCount}名）`}
+        >
+          <span className="daily-health-link-title">
+            {isSelectedToday ? "本日の体調・面談希望" : `${readable(selected)}の体調・面談希望`}
+          </span>
+          <span className="summary-chip interview">💬 面談希望 {selectedInterviewCount}名</span>
+          <span className="summary-chip warn">⚠️ 体調不良 {selectedUnhealthyCount}名</span>
+          <span className="daily-health-link-arrow" aria-hidden="true">→</span>
+        </a>
       )}
       {bulk && <p className="bulk-hint">登録する日付をカレンダーで複数選択してください。もう一度押すと選択を解除できます。</p>}
       <div className="weekday-row">{weekdays.map((day, i) => <span key={i}>{day}</span>)}</div>
@@ -201,13 +176,22 @@ export default function ManagerBoard({ me, users, attendance, healthAlerts, mont
         const interviewAlerts = dayAlerts.filter(alert => alert.wants_interview === 1);
         const hasInterview = interviewAlerts.length > 0;
         const active = bulk ? picked.includes(date) : selected === date;
+        const weather = weatherByDate[date];
+        const wMeta = weather ? weatherMeta(weather.weatherCode) : null;
+        const pressureAlert = weather ? getPressureAlert(weather.pressureHpa, weather.pressureDiffHpa) : null;
+        const hasAlertSummary = interviewAlerts.length > 0 || unhealthyAlerts.length > 0;
         return <div className={`manager-day ${active ? "selected" : ""} ${currentMonth && new Date().getDate() === day ? "today" : ""} ${unhealthyAlerts.length > 0 ? "has-alert" : ""}`} key={i}>
           <button
             className="manager-day-button"
             onClick={() => selectDate(date)}
-            aria-label={`${readable(date)}、勤怠${rows.length}名${unhealthyAlerts.length > 0 ? `、体調不良${unhealthyAlerts.length}名` : ""}${healthyAlerts.length > 0 ? `、体調記録${healthyAlerts.length}名` : ""}${hasInterview ? `、面談希望${interviewAlerts.length}名` : ""}`}
+            aria-label={`${readable(date)}${wMeta ? `、${wMeta.label}` : ""}、勤怠${rows.length}名${unhealthyAlerts.length > 0 ? `、体調不良${unhealthyAlerts.length}名` : ""}${healthyAlerts.length > 0 ? `、体調記録${healthyAlerts.length}名` : ""}${hasInterview ? `、面談希望${interviewAlerts.length}名` : ""}`}
             aria-pressed={active}
           >
+            {wMeta && (
+              <span className="manager-weather-icon" aria-hidden="true" title={wMeta.label}>
+                <WeatherGlyph kind={wMeta.kind} color={wMeta.color} size={14} />
+              </span>
+            )}
             <span className="manager-day-num">{day}</span>
             {bulk && <i className="pick-indicator">{active ? "✓" : ""}</i>}
           </button>
@@ -231,97 +215,55 @@ export default function ManagerBoard({ me, users, attendance, healthAlerts, mont
             </div>
           )}
           <div className="day-name-scroll" aria-label={`${readable(date)}の勤怠`}>{rows.map(item => <span className={`day-name ${item.attended === "yes" ? "attended" : item.attended === "no" ? "absent" : ""}`} key={item.guest ? item.id : item.user_id}><i />{item.name}</span>)}</div>
-          {(rows.length > 0 || dayAlerts.length > 0) && (
-            <div className="day-popover" role="group" aria-label={`${readable(date)}の詳細`}>
-              {interviewAlerts.length > 0 && (
-                <div className="popover-interview">
-                  <strong className="popover-interview-title">💬 面談希望（{interviewAlerts.length}名）</strong>
-                  <div className="popover-alert-list">
-                    {interviewAlerts.map(alert => (
-                      <div className="popover-interview-card" key={`interview-${alert.user_id}`}>
-                        <div className="popover-alert-head">
-                          <b>{alert.name}</b>
-                          <div className="popover-alert-badges">
-                            {alert.health_score != null && (
-                              <span className={`score-pill ${isUnhealthyScore(alert.health_score) ? "unhealthy" : "good"}`}>
-                                {alert.health_score}/5 {healthScoreToLabel(alert.health_score)}
-                              </span>
-                            )}
-                            <span className="interview-pill">面談希望</span>
-                          </div>
-                        </div>
-                        {alert.symptom_category && <div className="popover-alert-category">原因・症状: {alert.symptom_category}</div>}
-                        {alert.symptom_detail && <p className="popover-alert-detail">{alert.symptom_detail}</p>}
-                      </div>
-                    ))}
+          {(hasAlertSummary || weather) && (
+            <a
+              className="day-popover day-popover-summary"
+              href={`/setting?date=${date}`}
+              aria-label={`${readable(date)}の詳細（${wMeta ? `${wMeta.label}、` : ""}面談希望${interviewAlerts.length}名、体調不良${unhealthyAlerts.length}名）`}
+            >
+              <strong className="popover-summary-date">{readable(date)}</strong>
+              {weather && wMeta && (
+                <div className={`popover-weather ${hasAlertSummary ? "has-below" : ""}`}>
+                  <div className="popover-weather-head">
+                    <span className="popover-weather-main">
+                      <WeatherGlyph kind={wMeta.kind} color={wMeta.color} size={15} />
+                      <b>{wMeta.label}</b>
+                      <span className="popover-weather-city">松本市</span>
+                    </span>
+                    <span className="popover-weather-temps">
+                      <span className="temp-max">最高 {weather.tempMax != null ? `${weather.tempMax.toFixed(1)}℃` : "—"}</span>
+                      <span className="temp-min">最低 {weather.tempMin != null ? `${weather.tempMin.toFixed(1)}℃` : "—"}</span>
+                    </span>
+                  </div>
+                  <div className="popover-weather-pressure">
+                    <span>気圧 <b>{weather.pressureHpa != null ? `${Math.round(weather.pressureHpa)} hPa` : "—"}</b></span>
+                    {weather.pressureDiffHpa != null && (
+                      <span className={`pressure-diff ${weather.pressureDiffHpa <= -3 ? "down" : ""}`}>
+                        前日比 {weather.pressureDiffHpa >= 0 ? `+${weather.pressureDiffHpa.toFixed(1)}` : weather.pressureDiffHpa.toFixed(1)} hPa
+                      </span>
+                    )}
+                    {pressureAlert && (
+                      <span className={`pressure-badge ${pressureAlert.level}`}>{pressureAlert.label}</span>
+                    )}
                   </div>
                 </div>
               )}
-              {unhealthyAlerts.length > 0 && (
-                <div className="popover-alerts">
-                  <strong className="popover-alerts-title">⚠️ 体調不良（{unhealthyAlerts.length}名）</strong>
-                  <div className="popover-alert-list">
-                    {unhealthyAlerts.map(alert => (
-                      <div className="popover-alert-card" key={alert.user_id}>
-                        <div className="popover-alert-head">
-                          <b>{alert.name}</b>
-                          <div className="popover-alert-badges">
-                            {alert.health_score != null && (
-                              <span className="score-pill unhealthy">
-                                {alert.health_score}/5 {healthScoreToLabel(alert.health_score)}
-                              </span>
-                            )}
-                            {alert.wants_interview === 1 && <span className="interview-pill">面談希望</span>}
-                          </div>
-                        </div>
-                        {alert.symptom_category && <div className="popover-alert-category">原因・症状: {alert.symptom_category}</div>}
-                        {alert.symptom_detail && <p className="popover-alert-detail">{alert.symptom_detail}</p>}
-                      </div>
-                    ))}
+              {hasAlertSummary && (
+                <>
+                  <div className="popover-summary-counts">
+                    <span className="popover-count-row interview">
+                      <span>💬 面談希望</span>
+                      <b>{interviewAlerts.length}名</b>
+                    </span>
+                    <span className="popover-count-row unhealthy">
+                      <span>⚠️ 体調不良</span>
+                      <b>{unhealthyAlerts.length}名</b>
+                    </span>
                   </div>
-                </div>
+                  <span className="popover-summary-link-hint">クリックして体調管理を開く →</span>
+                </>
               )}
-              {healthyAlerts.length > 0 && (
-                <div className="popover-healthy">
-                  <strong className="popover-healthy-title">? 体調記録（{healthyAlerts.length}名）</strong>
-                  <div className="popover-alert-list">
-                    {healthyAlerts.map(alert => (
-                      <div className="popover-healthy-card" key={alert.user_id}>
-                        <div className="popover-alert-head">
-                          <b>{alert.name}</b>
-                          <div className="popover-alert-badges">
-                            {alert.health_score != null && (
-                              <span className="score-pill good">
-                                {alert.health_score}/5 {healthScoreToLabel(alert.health_score)}
-                              </span>
-                            )}
-                            {alert.wants_interview === 1 && <span className="interview-pill">面談希望</span>}
-                          </div>
-                        </div>
-                        {alert.symptom_detail && <p className="popover-alert-detail">{alert.symptom_detail}</p>}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {rows.length > 0 && (
-                <div className={dayAlerts.length > 0 ? "popover-attendance-section" : ""}>
-                  <strong>{readable(date)}の勤怠</strong>
-                  <div className="popover-name-list">
-                    {rows.map(item => (
-                      <button
-                        type="button"
-                        key={item.guest ? item.id : item.user_id}
-                        className="popover-name-only"
-                        onClick={() => edit(item)}
-                      >
-                        {item.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            </a>
           )}
         </div>;
       })}</div>

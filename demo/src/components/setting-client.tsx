@@ -29,15 +29,17 @@ const formatDate = (s: string) => { const [y, m, d] = s.split("-").map(Number); 
 
 export default function SettingClient({
   initialUser,
+  initialDate,
   onBack,
 }: {
   initialUser: AppUser;
+  initialDate?: string;
   onBack: () => void;
 }) {
   const todayKey = useMemo(() => dateKey(new Date()), []);
   const [tab, setTab] = useState<"health" | "roles">("health");
   const [me, setMe] = useState<AppUser>(initialUser);
-  const [date, setDate] = useState(todayKey);
+  const [date, setDate] = useState(initialDate || todayKey);
   const [filter, setFilter] = useState<HealthFilter>("all");
   const [healthSearch, setHealthSearch] = useState("");
   const [showStaff, setShowStaff] = useState(false);
