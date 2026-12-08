@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Cloud, CloudFog, CloudLightning, CloudRain, CloudSun, Gauge, MapPin, Pencil, Settings, Snowflake, Sun, Users, X } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Cloud, CloudFog, CloudLightning, CloudRain, CloudSun, MapPin, Pencil, Settings, Snowflake, Sun, Users, X } from "lucide-react";
 import { deleteAttendance, saveAttendance, type AppUser, type Attendance, type HealthAlert } from "../lib/demo-store";
 import { isUnhealthyScore } from "../lib/health";
 import { fetchMonthWeather, getPressureAlert, weatherMeta, type DailyWeather, type WeatherKind } from "../lib/weather";
@@ -37,7 +37,6 @@ export default function ManagerBoard({
 }: Props) {
   const [bulk, setBulk] = useState(false);
   const [locationFilter, setLocationFilter] = useState<"all" | "agetsuchi" | "nomizo">("all");
-  const [showWeatherDetail, setShowWeatherDetail] = useState(false);
   const [weatherByDate, setWeatherByDate] = useState<Record<string, DailyWeather>>({});
   const [picked, setPicked] = useState<string[]>([]);
   const [personMode, setPersonMode] = useState<"registered" | "guest">("registered");
@@ -148,21 +147,13 @@ export default function ManagerBoard({
           </span>
         </div>
       </div>
-      <div className="location-filter-bar" role="group" aria-label="拠点・天候表示切替">
+      <div className="location-filter-bar" role="group" aria-label="拠点で絞り込み">
         <span className="location-filter-label"><MapPin size={15} /> 拠点表示</span>
         <div className="location-filter-tabs">
           {([["all", "すべて"], ["agetsuchi", "上土（あげつち）"], ["nomizo", "野溝（のみぞ）"]] as const).map(([code, label]) => (
             <button key={code} type="button" className={`location-filter-btn ${locationFilter === code ? "active" : ""}`} aria-pressed={locationFilter === code} onClick={() => setLocationFilter(code)}>{label}</button>
           ))}
         </div>
-        <button
-          type="button"
-          className={`weather-detail-toggle ${showWeatherDetail ? "active" : ""}`}
-          aria-pressed={showWeatherDetail}
-          onClick={() => setShowWeatherDetail(v => !v)}
-        >
-          <Gauge size={14} /> 天候詳細（気圧）{showWeatherDetail ? " ON" : ""}
-        </button>
       </div>
       {!bulk && (
         <button
@@ -234,7 +225,7 @@ export default function ManagerBoard({
                       {dayWeather.tempMin != null && <span className="temp-min">最低 {dayWeather.tempMin}℃</span>}
                     </span>
                   </div>
-                  {showWeatherDetail && dayWeather.pressureHpa != null && dayPressureAlert && (
+                  {dayWeather.pressureHpa != null && dayPressureAlert && (
                     <div className="popover-weather-pressure">
                       <span>気圧 <b>{dayWeather.pressureHpa} hPa</b></span>
                       {dayWeather.pressureDiffHpa != null && (
