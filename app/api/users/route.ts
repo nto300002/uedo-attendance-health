@@ -3,6 +3,7 @@ import { getChatGPTUser } from "../../chatgpt-auth";
 import { database, getCurrentUser, isManager, USER_PUBLIC_COLUMNS, type AppUser } from "../../server";
 
 const ALL_ROLES = new Set(["admin", "staff", "participant", "kiosk"]);
+const VALID_LOCATIONS = new Set(["", "agetsuchi", "nomizo"]);
 
 export async function GET() {
   const identity = await getChatGPTUser();
@@ -23,18 +24,22 @@ export async function POST(request: NextRequest) {
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   const nameKana = typeof body?.name_kana === "string" ? body.name_kana.trim() : "";
   const preferHiragana = body?.prefer_hiragana === true || body?.prefer_hiragana === 1 ? 1 : 0;
+  const location = typeof body?.location === "string" ? body.location.trim() : "";
   if (!name || name.length > 80) {
     return NextResponse.json({ error: "氏名を入力してください（80文字以内）" }, { status: 400 });
   }
   if (nameKana.length > 120) {
     return NextResponse.json({ error: "ふりがなは120文字以内で入力してください" }, { status: 400 });
   }
+  if (!VALID_LOCATIONS.has(location)) {
+    return NextResponse.json({ error: "拠点の指定が不正です" }, { status: 400 });
+  }
 
   const id = `member_${crypto.randomUUID()}`;
   const now = new Date().toISOString();
   await database()
-    .prepare("INSERT INTO users (id, email, name, name_kana, prefer_hiragana, role, created_at) VALUES (?, '', ?, ?, ?, 'participant', ?)")
-    .bind(id, name, nameKana, preferHiragana, now)
+    .prepare("INSERT INTO users (id, email, name, name_kana, prefer_hiragana, location, role, created_at) VALUES (?, '', ?, ?, ?, ?, 'participant', ?)")
+    .bind(id, name, nameKana, preferHiragana, location, now)
     .run();
 
   return NextResponse.json({ ok: true, id });
@@ -48,6 +53,7 @@ export async function PATCH(request: NextRequest) {
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const nameKana = typeof body?.name_kana === "string" ? body.name_kana.trim() : undefined;
+  const location = typeof body?.location === "string" ? body.location.trim() : undefined;
   const preferHiragana =
     body?.prefer_hiragana === undefined
       ? undefined
@@ -61,6 +67,7 @@ export async function PATCH(request: NextRequest) {
     !body.name.trim() ||
     body.name.length > 80 ||
     (nameKana !== undefined && nameKana.length > 120) ||
+    (location !== undefined && !VALID_LOCATIONS.has(location)) ||
     (body.role !== undefined && (typeof body.role !== "string" || !ALL_ROLES.has(body.role)))
   ) {
     return NextResponse.json({ error: "入力内容または権限を確認してください" }, { status: 400 });
@@ -97,6 +104,10 @@ export async function PATCH(request: NextRequest) {
   if (preferHiragana !== undefined) {
     sets.push("prefer_hiragana=?");
     params.push(preferHiragana);
+  }
+  if (location !== undefined) {
+    sets.push("location=?");
+    params.push(location);
   }
   if (roleChanged && nextRole) {
     sets.push("role=?");

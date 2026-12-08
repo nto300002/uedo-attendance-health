@@ -61,6 +61,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
   const [userSearch, setUserSearch] = useState("");
   const [newMemberName, setNewMemberName] = useState("");
   const [newMemberKana, setNewMemberKana] = useState("");
+  const [newMemberLocation, setNewMemberLocation] = useState("");
   const [newMemberPreferHiragana, setNewMemberPreferHiragana] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -216,6 +217,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
         body: JSON.stringify({
           name: trimmed,
           name_kana: trimmedKana,
+          location: newMemberLocation,
           prefer_hiragana: newMemberPreferHiragana,
         }),
       });
@@ -223,6 +225,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
       if (!res.ok) throw new Error(data.error || "登録に失敗しました");
       setNewMemberName("");
       setNewMemberKana("");
+      setNewMemberLocation("");
       setNewMemberPreferHiragana(false);
       await loadUsers();
       setMessage(`「${trimmed}」を利用者名簿に追加しました`);
@@ -233,7 +236,14 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
     }
   }
 
-  async function updateUser(user: AppUser, name: string, nameKana: string, preferHiragana: boolean, role: string) {
+  async function updateUser(
+    user: AppUser,
+    name: string,
+    nameKana: string,
+    preferHiragana: boolean,
+    location: string,
+    role: string,
+  ) {
     setBusy(true);
     setMessage("");
     try {
@@ -242,6 +252,7 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
         name,
         name_kana: nameKana.trim(),
         prefer_hiragana: preferHiragana,
+        location,
       };
       if (user.id !== me.id && role !== user.role) {
         payload.role = role;
@@ -504,8 +515,8 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
             </div>
 
             <div className="add-member-box">
-              <label htmlFor="new-member-name">共通端末用の利用者を追加（氏名・ふりがな）</label>
-              <div className="add-member-row add-member-row-kana">
+              <label htmlFor="new-member-name">共通端末用の利用者を追加（氏名・ふりがな・拠点）</label>
+              <div className="add-member-row add-member-row-location">
                 <input
                   id="new-member-name"
                   className="text-input"
@@ -524,6 +535,18 @@ export default function SettingClient({ initialUser, signOutPath }: { initialUse
                   placeholder="ふりがな（例：あきやま たろう）"
                   disabled={busy}
                 />
+                <select
+                  id="new-member-location"
+                  className="text-input"
+                  value={newMemberLocation}
+                  onChange={e => setNewMemberLocation(e.target.value)}
+                  disabled={busy}
+                  aria-label="拠点"
+                >
+                  <option value="">拠点：未設定</option>
+                  <option value="agetsuchi">上土（あげつち）</option>
+                  <option value="nomizo">野溝（のみぞ）</option>
+                </select>
                 <button
                   type="button"
                   className="add-member-btn"

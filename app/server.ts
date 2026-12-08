@@ -2,12 +2,23 @@ import { env } from "cloudflare:workers";
 import type { ChatGPTUser } from "./chatgpt-auth";
 
 export type Role = "admin" | "staff" | "participant" | "kiosk";
+export type LocationCode = "" | "agetsuchi" | "nomizo";
+export const LOCATION_LABELS: Record<string, string> = {
+  agetsuchi: "上土（あげつち）",
+  nomizo: "野溝（のみぞ）",
+};
+export const LOCATION_SHORT_LABELS: Record<string, string> = {
+  agetsuchi: "上土",
+  nomizo: "野溝",
+};
+
 export type AppUser = {
   id: string;
   email: string;
   name: string;
   name_kana: string;
   prefer_hiragana: number;
+  location: string;
   role: Role;
   created_at: string;
 };
@@ -38,7 +49,7 @@ export type HealthAlert = {
 };
 
 // pin_hash / pin_salt を絶対に露出させないための明示カラム定義
-export const USER_PUBLIC_COLUMNS = "id, email, name, name_kana, prefer_hiragana, role, created_at";
+export const USER_PUBLIC_COLUMNS = "id, email, name, name_kana, prefer_hiragana, location, role, created_at";
 
 export function database() {
   if (!env.DB) throw new Error("Database is not configured");

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Pencil, Settings, Trash2, Users, X } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, MapPin, Pencil, Settings, Users, X } from "lucide-react";
 import { deleteAttendance, saveAttendance, type AppUser, type Attendance, type HealthAlert } from "../lib/demo-store";
 import { healthScoreToLabel, isUnhealthyScore } from "../lib/health";
 
@@ -22,6 +22,7 @@ export default function ManagerBoard({
   onMonth, onSelected, onRefresh, onMessage, onMyRecord, onOpenSetting,
 }: Props) {
   const [bulk, setBulk] = useState(false);
+  const [locationFilter, setLocationFilter] = useState<"all" | "agetsuchi" | "nomizo">("all");
   const [picked, setPicked] = useState<string[]>([]);
   const [personMode, setPersonMode] = useState<"registered" | "guest">("registered");
   const [userId, setUserId] = useState("");
@@ -42,11 +43,33 @@ export default function ManagerBoard({
     });
   }, [month]);
 
-  useEffect(() => { setPicked([]); setGuestId(""); }, [monthKey]);
-  useEffect(() => { if (!userId && users.length) setUserId(users.find(u => u.role === "participant")?.id || users[0].id); }, [users, userId]);
+  const visibleUsers = useMemo(
+    () => (locationFilter === "all" ? users : users.filter(u => u.location === locationFilter)),
+    [users, locationFilter],
+  );
+  const visibleUserIds = useMemo(() => new Set(visibleUsers.map(u => u.id)), [visibleUsers]);
+  const visibleAttendance = useMemo(
+    () =>
+      locationFilter === "all"
+        ? attendance
+        : attendance.filter(item => !item.guest && item.user_id != null && visibleUserIds.has(item.user_id)),
+    [attendance, locationFilter, visibleUserIds],
+  );
+  const visibleHealthAlerts = useMemo(
+    () => (locationFilter === "all" ? healthAlerts : healthAlerts.filter(a => visibleUserIds.has(a.user_id))),
+    [healthAlerts, locationFilter, visibleUserIds],
+  );
 
-  const selectedRows = attendance.filter(item => item.date === selected);
-  const selectedHealthRecords = healthAlerts.filter(item => item.date === selected);
+  useEffect(() => { setPicked([]); setGuestId(""); }, [monthKey]);
+  useEffect(() => {
+    if (!visibleUsers.length) { setUserId(""); return; }
+    if (!userId || !visibleUsers.some(u => u.id === userId)) {
+      setUserId(visibleUsers.find(u => u.role === "participant")?.id || visibleUsers[0].id);
+    }
+  }, [visibleUsers, userId]);
+
+  const selectedRows = visibleAttendance.filter(item => item.date === selected);
+  const selectedHealthRecords = visibleHealthAlerts.filter(item => item.date === selected);
   const selectedHealthByUser = useMemo(() => {
     const map = new Map<string, HealthAlert>();
     for (const item of selectedHealthRecords) map.set(item.user_id, item);
@@ -54,7 +77,7 @@ export default function ManagerBoard({
   }, [selectedHealthRecords]);
 
   const selectedHealthUserList = useMemo(() => {
-    return [...users]
+    return [...visibleUsers]
       .map(user => ({ user, record: selectedHealthByUser.get(user.id) ?? null }))
       .sort((a, b) => {
         const rank = (r: HealthAlert | null) => {
@@ -65,12 +88,12 @@ export default function ManagerBoard({
         };
         return rank(a.record) - rank(b.record) || (a.record?.health_score ?? 99) - (b.record?.health_score ?? 99) || a.user.name.localeCompare(b.user.name);
       });
-  }, [users, selectedHealthByUser]);
+  }, [visibleUsers, selectedHealthByUser]);
 
   const selectedUnhealthyCount = selectedHealthRecords.filter(r => isUnhealthyScore(r.health_score)).length;
   const selectedInterviewCount = selectedHealthRecords.filter(r => r.wants_interview === 1).length;
   const isSelectedToday = selected === keyOf(new Date());
-  const totalPlanned = attendance.filter(item => item.planned).length;
+  const totalPlanned = visibleAttendance.filter(item => item.planned).length;
 
   const selectDate = (date: string) => {
     onSelected(date);
@@ -122,6 +145,14 @@ export default function ManagerBoard({
           </span>
         </div>
       </div>
+      <div className="location-filter-bar" role="group" aria-label="拠点で絞り込み">
+        <span className="location-filter-label"><MapPin size={15} /> 拠点表示</span>
+        <div className="location-filter-tabs">
+          {([["all", "すべて"], ["agetsuchi", "上土（あげつち）"], ["nomizo", "野溝（のみぞ）"]] as const).map(([code, label]) => (
+            <button key={code} type="button" className={`location-filter-btn ${locationFilter === code ? "active" : ""}`} aria-pressed={locationFilter === code} onClick={() => setLocationFilter(code)}>{label}</button>
+          ))}
+        </div>
+      </div>
       {!bulk && (
         <details className="daily-health-collapsible">
           <summary className="daily-health-summary">
@@ -129,7 +160,7 @@ export default function ManagerBoard({
               {isSelectedToday ? "本日の全利用者 体調・面談希望" : `${readable(selected)}の全利用者 体調・面談希望`}
             </span>
             <span className="daily-health-summary-meta">
-              <span>記録 {selectedHealthRecords.length}/{users.length}名</span>
+              <span>記録 {selectedHealthRecords.length}/{visibleUsers.length}名</span>
               {selectedUnhealthyCount > 0 && <span className="summary-chip warn">⚠️ {selectedUnhealthyCount}</span>}
               {selectedInterviewCount > 0 && <span className="summary-chip interview">💬 {selectedInterviewCount}</span>}
             </span>
@@ -160,8 +191,8 @@ export default function ManagerBoard({
       <div className="calendar-grid manager-calendar-grid">{calendar.map((day, i) => {
         if (!day) return <div className="day blank" key={i} />;
         const date = `${monthKey}-${pad(day)}`;
-        const rows = attendance.filter(item => item.date === date);
-        const dayAlerts = healthAlerts.filter(alert => alert.date === date);
+        const rows = visibleAttendance.filter(item => item.date === date);
+        const dayAlerts = visibleHealthAlerts.filter(alert => alert.date === date);
         const unhealthyAlerts = dayAlerts.filter(alert => isUnhealthyScore(alert.health_score));
         const healthyAlerts = dayAlerts.filter(alert => !isUnhealthyScore(alert.health_score) && alert.health_score != null);
         const interviewAlerts = dayAlerts.filter(alert => alert.wants_interview === 1);
@@ -226,7 +257,11 @@ export default function ManagerBoard({
               {rows.length > 0 && (
                 <div className={dayAlerts.length > 0 ? "popover-attendance-section" : ""}>
                   <strong>{readable(date)}の勤怠</strong>
-                  <div className="popover-list">{rows.map(item => <PopoverRow key={item.guest ? item.id : item.user_id} item={item} disabled={busy} onEdit={() => edit(item)} onDelete={() => mutate("DELETE", { dates: [date], ...(item.guest ? { guestId: item.id, guestName: item.name } : { userId: item.user_id || "" }) })} onStatus={status => mutate("PUT", { dates: [date], ...(item.guest ? { guestId: item.id, guestName: item.name } : { userId: item.user_id || "" }), planned: item.planned === 1, attended: status })} />)}</div>
+                  <div className="popover-name-list">
+                    {rows.map(item => (
+                      <button type="button" key={item.guest ? item.id : item.user_id} className="popover-name-only" onClick={() => edit(item)}>{item.name}</button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -240,17 +275,11 @@ export default function ManagerBoard({
       <div className="detail-heading"><div className="heading-icon green"><CalendarDays size={21} /></div><div><span className="section-label">ATTENDANCE EDITOR</span><h2>{bulk ? "勤怠の一括編集" : "勤怠を登録・編集"}</h2></div></div>
       <div className="selected-date-box"><b>{bulk ? `${dates.length}日選択中` : readable(selected)}</b>{bulk && dates.length > 0 && <div className="selected-date-list">{dates.map(date => <span key={date}>{readable(date)}</span>)}</div>}</div>
       <div className="form-block"><label>対象者</label><div className="segmented two"><button className={personMode === "registered" ? "chosen" : ""} onClick={() => { setPersonMode("registered"); setGuestId(""); }}>登録利用者</button><button className={personMode === "guest" ? "chosen" : ""} onClick={() => { setPersonMode("guest"); setGuestId(""); }}>未登録者</button></div></div>
-      {personMode === "registered" ? <div className="form-block"><label htmlFor="manager-user">利用者を選択</label><select id="manager-user" value={userId} onChange={e => setUserId(e.target.value)}>{users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</select></div> : <div className="form-block"><label htmlFor="guest-name">名前を入力</label><input className="text-input" id="guest-name" value={guestName} maxLength={80} placeholder="例：山田 太郎" onChange={e => setGuestName(e.target.value)} /></div>}
+      {personMode === "registered" ? <div className="form-block"><label htmlFor="manager-user">利用者を選択</label><select id="manager-user" value={userId} onChange={e => setUserId(e.target.value)}>{visibleUsers.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</select></div> : <div className="form-block"><label htmlFor="guest-name">名前を入力</label><input className="text-input" id="guest-name" value={guestName} maxLength={80} placeholder="例：山田 太郎" onChange={e => setGuestName(e.target.value)} /></div>}
       <div className="form-block"><label>通所予定</label><div className="segmented two"><button className={planned ? "chosen" : ""} onClick={() => setPlanned(true)}>通所する</button><button className={!planned ? "chosen" : ""} onClick={() => setPlanned(false)}>予定なし</button></div></div>
       <div className="form-block"><label htmlFor="manager-attended">出席状況</label><select id="manager-attended" value={attended} onChange={e => setAttended(e.target.value)}><option value="unset">未報告</option><option value="yes">出席した</option><option value="no">欠席した</option></select></div>
       <div className="form-actions"><button className="save-button" disabled={busy || dates.length === 0} onClick={() => mutate("PUT")}>{bulk ? "選択した日付に一括保存" : "この日の勤怠を保存"}</button><button className="delete-button" disabled={busy || dates.length === 0} onClick={() => mutate("DELETE")}>対象者の勤怠を削除</button></div>
       {!bulk && selectedRows.length > 0 && <div className="selected-attendance"><h3>この日の登録 {selectedRows.length}名</h3>{selectedRows.map(item => <button key={item.guest ? item.id : item.user_id} onClick={() => edit(item)}><span>{item.name}</span><small>{statusLabel(item)}</small><Pencil size={15} /></button>)}</div>}
     </section>
   </div>;
-}
-
-function PopoverRow({ item, disabled, onEdit, onDelete, onStatus }: { item: Attendance; disabled: boolean; onEdit: () => void; onDelete: () => void; onStatus: (status: string) => void }) {
-  const [status, setStatus] = useState(item.attended);
-  useEffect(() => setStatus(item.attended), [item.attended]);
-  return <div className="popover-row"><div className="popover-person"><b>{item.name}</b><small>{item.guest ? "未登録" : "登録利用者"} · {statusLabel(item)}</small></div><div className="popover-actions"><select aria-label={`${item.name}の出席状況`} value={status} onChange={e => setStatus(e.target.value)} disabled={disabled}><option value="unset">予定</option><option value="yes">出席</option><option value="no">欠席</option></select><button onClick={() => onStatus(status)} disabled={disabled || status === item.attended}>保存</button><button title="編集" aria-label={`${item.name}を編集`} onClick={onEdit} disabled={disabled}><Pencil size={15} /></button><button title="削除" aria-label={`${item.name}を削除`} onClick={onDelete} disabled={disabled}><Trash2 size={15} /></button></div></div>;
 }

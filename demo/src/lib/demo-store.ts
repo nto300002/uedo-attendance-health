@@ -2,12 +2,18 @@ import { healthScoreToLabel, isUnhealthyScore } from "./health";
 
 export type Role = "admin" | "staff" | "participant" | "kiosk";
 
+export const LOCATION_SHORT_LABELS: Record<string, string> = {
+  agetsuchi: "上土",
+  nomizo: "野溝",
+};
+
 export type AppUser = {
   id: string;
   email: string;
   name: string;
   name_kana: string;
   prefer_hiragana?: number;
+  location?: string;
   role: Role;
   created_at: string;
 };
@@ -105,11 +111,11 @@ function createSeedState(): DemoState {
     { id: "demo_staff", email: "staff@demo.asobe.local", name: "佐藤 職員", name_kana: "さとう しょくいん", role: "staff", created_at: "2026-11-01T00:00:00.000Z" },
     { id: "demo_admin", email: "admin@demo.asobe.local", name: "鈴木 管理者", name_kana: "すずき かんりしゃ", role: "admin", created_at: "2026-11-01T00:01:00.000Z" },
     { id: "demo_kiosk", email: "kiosk@demo.asobe.local", name: "共通端末", name_kana: "", role: "kiosk", created_at: "2026-11-01T00:02:00.000Z" },
-    { id: "demo_user_taro", email: "", name: "山田 太郎", name_kana: "やまだ たろう", role: "participant", created_at: "2026-11-02T00:00:00.000Z" },
-    { id: "demo_user_hanako", email: "hanako@demo.asobe.local", name: "田中 花子", name_kana: "たなか はなこ", role: "participant", created_at: "2026-11-02T00:01:00.000Z" },
-    { id: "demo_user_kenta", email: "", name: "高橋 健太", name_kana: "たかはし けんた", role: "participant", created_at: "2026-11-02T00:02:00.000Z" },
-    { id: "demo_user_akiyama", email: "", name: "秋山 蓮", name_kana: "あきやま れん", prefer_hiragana: 1, role: "participant", created_at: "2026-11-02T00:03:00.000Z" },
-    { id: "demo_user_ando", email: "", name: "安藤 美咲", name_kana: "あんどう みさき", prefer_hiragana: 0, role: "participant", created_at: "2026-11-02T00:04:00.000Z" },
+    { id: "demo_user_taro", email: "", name: "山田 太郎", name_kana: "やまだ たろう", location: "agetsuchi", role: "participant", created_at: "2026-11-02T00:00:00.000Z" },
+    { id: "demo_user_hanako", email: "hanako@demo.asobe.local", name: "田中 花子", name_kana: "たなか はなこ", location: "agetsuchi", role: "participant", created_at: "2026-11-02T00:01:00.000Z" },
+    { id: "demo_user_kenta", email: "", name: "高橋 健太", name_kana: "たかはし けんた", location: "nomizo", role: "participant", created_at: "2026-11-02T00:02:00.000Z" },
+    { id: "demo_user_akiyama", email: "", name: "秋山 蓮", name_kana: "あきやま れん", prefer_hiragana: 1, location: "agetsuchi", role: "participant", created_at: "2026-11-02T00:03:00.000Z" },
+    { id: "demo_user_ando", email: "", name: "安藤 美咲", name_kana: "あんどう みさき", prefer_hiragana: 0, location: "nomizo", role: "participant", created_at: "2026-11-02T00:04:00.000Z" },
   ];
 
   const entries: Entry[] = [
@@ -656,7 +662,7 @@ export function getUsers() {
   return { me: getCurrentDemoUser(), users: [...state.users] };
 }
 
-export function addUser(name: string, nameKana = "", preferHiragana = false) {
+export function addUser(name: string, nameKana = "", preferHiragana = false, location = "") {
   const trimmed = name.trim();
   if (!trimmed) throw new Error("氏名を入力してください");
   const state = loadState();
@@ -666,13 +672,21 @@ export function addUser(name: string, nameKana = "", preferHiragana = false) {
     name: trimmed,
     name_kana: nameKana.trim(),
     prefer_hiragana: preferHiragana ? 1 : 0,
+    location,
     role: "participant",
     created_at: new Date().toISOString(),
   });
   saveState(state);
 }
 
-export function updateUser(id: string, name: string, nameKana?: string, preferHiragana?: boolean, role?: Role) {
+export function updateUser(
+  id: string,
+  name: string,
+  nameKana?: string,
+  preferHiragana?: boolean,
+  location?: string,
+  role?: Role,
+) {
   const state = loadState();
   const me = getCurrentDemoUser();
   const idx = state.users.findIndex(u => u.id === id);
@@ -690,6 +704,7 @@ export function updateUser(id: string, name: string, nameKana?: string, preferHi
     name: name.trim(),
     ...(nameKana !== undefined ? { name_kana: nameKana.trim() } : {}),
     ...(preferHiragana !== undefined ? { prefer_hiragana: preferHiragana ? 1 : 0 } : {}),
+    ...(location !== undefined ? { location } : {}),
     ...(roleChanged && role ? { role } : {}),
   };
   saveState(state);

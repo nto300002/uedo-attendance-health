@@ -4,6 +4,7 @@ export const users = sqliteTable("users", {
   name: text("name").notNull(),
   nameKana: text("name_kana").notNull().default(""),
   preferHiragana: integer("prefer_hiragana").notNull().default(0),
+  location: text("location").notNull().default(""),
   role: text("role").notNull().default("participant"),
   createdAt: text("created_at").notNull(),
   pinHash: text("pin_hash").notNull().default(""),
