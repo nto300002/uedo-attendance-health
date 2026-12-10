@@ -338,3 +338,86 @@
 .pressure-badge.warn{background:#fef5e4;color:#9d5f12;border:1px solid #f1d4a3}
 .pressure-badge.normal{background:#e9f6ef;color:#237556;border:1px solid #bfe2ce}
 @media(max-width:640px){.manager-weather-icon{top:4px;left:4px}}
+
+/* 共通端末（キオスク）v2：1画面完結・文字/ボタン拡大・大型名前選択モーダル・複数選択原因チップ */
+.kiosk-v2-shell{min-height:100dvh;display:flex;flex-direction:column}
+.kiosk-v2-topbar{padding:10px 22px;min-height:60px}
+.kiosk-v2-topbar .brand strong{font-size:17px;font-weight:800}
+.kiosk-v2-topbar .brand small{font-size:13px;font-weight:700;color:#2d5a47}
+.kiosk-v2-mode-toggle .kiosk-mode-btn{min-height:42px;padding:8px 16px;font-size:15px;font-weight:800}
+.kiosk-v2-user-chip{padding:5px 12px}
+.kiosk-v2-main{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:920px;width:100%;margin:0 auto;padding:10px 18px 14px}
+.kiosk-v2-card{padding:18px 22px !important;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 30px rgba(24,78,56,.1)}
+.kiosk-v2-notice{font-size:16px !important;font-weight:800 !important;padding:14px 18px !important;gap:10px;border-width:2px}
+.kiosk-v2-section-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.kiosk-v2-step-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;background:#1f7a5a;color:#fff;font-size:15px;font-weight:900;flex-shrink:0}
+.kiosk-v2-label{display:inline-flex;align-items:center;gap:6px;font-size:18px;font-weight:800;color:#173427}
+.kiosk-v2-overwrite-badge{margin-left:auto;background:#fff4df;color:#9b560d;border:1.5px solid #f0c987;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:800}
+.kiosk-v2-name-row{display:flex;align-items:stretch;gap:10px}
+.kiosk-v2-name-btn{flex:1;min-height:62px;padding:12px 20px;border-radius:16px;border:2.5px solid #1f7a5a;background:linear-gradient(180deg,#f3fbf7 0%,#e5f6ee 100%);color:#144935;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer;transition:transform .12s,box-shadow .15s,background .15s}
+.kiosk-v2-name-btn:hover{background:#dcf2e7;box-shadow:0 6px 18px rgba(31,122,90,.18)}
+.kiosk-v2-name-btn:active{transform:scale(.99)}
+.kiosk-v2-name-btn.selected{background:#fff;border-color:#1f7a5a;justify-content:space-between;color:#163327;box-shadow:0 4px 14px rgba(31,122,90,.12)}
+.kiosk-v2-name-btn-text{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kiosk-v2-name-main{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:6px;text-align:left}
+.kiosk-v2-name-btn-text b{font-size:22px;font-weight:900}
+.kiosk-v2-name-kana{font-size:15px;font-weight:700;color:#46695a}
+.kiosk-v2-change-pill{background:#1f7a5a;color:#fff;border-radius:999px;padding:6px 16px;font-size:15px;font-weight:800}
+.kiosk-v2-delete-btn{min-height:62px;padding:0 16px;border-radius:14px;border:2px solid #eab7b4;background:#fff5f5;color:#b8322a;font-size:15px;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.kiosk-v2-delete-btn:hover{background:#fde8e8}
+.kiosk-v2-health-section.locked{opacity:.55}
+.kiosk-health-fields .form-block{margin-bottom:10px}
+.kiosk-health-fields .form-block:last-child{margin-bottom:0}
+.kiosk-health-fields .form-block>label{font-size:16px;font-weight:800;color:#1b3b2d;margin-bottom:6px}
+.kiosk-health-fields .health-scale-gauge{margin-bottom:8px}
+.kiosk-health-fields .health-scale-label{font-size:15px;font-weight:800}
+.kiosk-health-fields .health-score-grid.visual-image{gap:10px}
+.kiosk-health-fields .health-score-btn{min-height:112px;padding:10px 6px;border-width:2.5px;border-radius:16px}
+.kiosk-health-fields .health-score-img{width:54px;height:54px}
+.kiosk-health-fields .health-score-btn strong{font-size:20px;font-weight:900}
+.kiosk-health-fields .health-score-btn span{font-size:14.5px;font-weight:800}
+.kiosk-symptom-chips{display:flex;flex-wrap:wrap;gap:9px}
+.kiosk-symptom-chip{min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid #cbdcd3;background:#fff;color:#214234;font-size:16px;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:background .12s,border-color .12s,color .12s,transform .1s}
+.kiosk-symptom-chip:hover:not(:disabled){background:#f0f8f4;border-color:#72b89a;color:#143d2b}
+.kiosk-symptom-chip.active{background:#1f7a5a;border-color:#165b43;color:#fff;box-shadow:0 3px 10px rgba(31,122,90,.24)}
+.kiosk-symptom-chip.active:hover:not(:disabled){background:#176147;border-color:#114a36;color:#fff}
+.kiosk-symptom-chip:active:not(:disabled){transform:scale(.98)}
+.kiosk-bottom-row{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap;margin-top:8px}
+.kiosk-interview-check{flex:1;min-width:240px;min-height:54px;padding:10px 16px !important;margin:0 !important;border-width:2px !important;border-radius:14px !important;display:flex;align-items:center}
+.kiosk-interview-check input{width:22px !important;height:22px !important;flex-shrink:0}
+.kiosk-interview-check b{font-size:16px !important;font-weight:800 !important}
+.kiosk-memo-toggle{min-height:54px;padding:10px 18px;border-radius:14px;border:2px solid #c7dad0;background:#f7fbf9;color:#1e4d3a;font-size:15.5px;font-weight:800;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.kiosk-memo-toggle:hover:not(:disabled){background:#e9f5ef;border-color:#7ec0a4}
+.kiosk-memo-toggle.open{background:#e3f3ec;border-color:#1f7a5a}
+.kiosk-health-fields textarea{font-size:16px;font-weight:700;padding:10px 14px;border-width:2px;border-radius:12px}
+.kiosk-v2-submit-bar{margin-top:2px}
+.kiosk-v2-submit-btn{width:100%;min-height:64px;font-size:20px !important;font-weight:900 !important;border-radius:16px !important;display:inline-flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 8px 20px rgba(31,122,90,.26)}
+.kiosk-v2-submit-btn:disabled{box-shadow:none}
+
+/* 大型 名前選択モーダル */
+.kiosk-picker-backdrop{position:fixed;inset:0;z-index:120;background:rgba(15,38,28,.58);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px}
+.kiosk-picker-modal{width:100%;max-width:860px;max-height:90dvh;background:#fff;border-radius:22px;box-shadow:0 24px 60px rgba(10,36,24,.32);display:flex;flex-direction:column;overflow:hidden;border:2px solid #d2e6dc}
+.kiosk-picker-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;background:#f3faf6;border-bottom:1.5px solid #dcebe3}
+.kiosk-picker-title{display:flex;align-items:center;gap:10px;color:#144935}
+.kiosk-picker-title h2{margin:0;font-size:20px;font-weight:900}
+.kiosk-picker-close{min-height:46px;padding:8px 16px;border-radius:12px;border:2px solid #c7dad0;background:#fff;color:#1e3f31;font-size:16px;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.kiosk-picker-close:hover{background:#eef6f2}
+.kiosk-picker-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px;background:#fafdfb;border-bottom:1.5px solid #e4f0e9}
+.kiosk-picker-tab{min-height:46px;min-width:62px;padding:6px 14px;border-radius:12px;border:2px solid #cfe0d7;background:#fff;color:#1f4334;font-size:16px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.kiosk-picker-tab small{font-size:12.5px;font-weight:800;background:#e8f4ee;color:#1b6d4e;padding:1px 7px;border-radius:999px}
+.kiosk-picker-tab.active{background:#1f7a5a;border-color:#165b43;color:#fff}
+.kiosk-picker-tab.active:hover:not(:disabled){background:#176147;border-color:#114a36;color:#fff}
+.kiosk-picker-tab.active small{background:rgba(255,255,255,.25);color:#fff}
+.kiosk-picker-tab.empty{opacity:.38;cursor:not-allowed}
+.kiosk-picker-body{flex:1;overflow-y:auto;padding:16px 20px 22px}
+.kiosk-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.kiosk-picker-item{min-height:68px;padding:14px 18px;border-radius:16px;border:2.5px solid #cfe2d8;background:#fff;color:#163327;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;transition:background .12s,border-color .12s,transform .1s}
+.kiosk-picker-item:hover{background:#eef8f3;border-color:#1f7a5a}
+.kiosk-picker-item:active{transform:scale(.99)}
+.kiosk-picker-item.selected{background:#e3f5ec;border-color:#1f7a5a;box-shadow:0 4px 14px rgba(31,122,90,.18)}
+.kiosk-picker-item-name{display:flex;flex-direction:column;gap:2px}
+.kiosk-picker-item-name b{font-size:20px;font-weight:900;line-height:1.25}
+.kiosk-picker-item-name small{font-size:13.5px;font-weight:700;color:#4e6d5f}
+.kiosk-picker-done-badge{flex-shrink:0;background:#e6f4ec;color:#1b6d4e;border:1.5px solid #a9d9c0;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800}
+.kiosk-picker-empty{text-align:center;font-size:17px;font-weight:700;color:#557365;padding:32px 0}
+@media(max-width:680px){.kiosk-picker-grid{grid-template-columns:1fr}.kiosk-v2-topbar .user-chip{display:none}.kiosk-health-fields .health-score-btn{min-height:94px}.kiosk-health-fields .health-score-img{width:42px;height:42px}.kiosk-health-fields .health-score-btn span{font-size:12.5px}}

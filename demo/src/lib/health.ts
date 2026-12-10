@@ -45,6 +45,38 @@ export const SYMPTOM_HIRAGANA_LABELS: Record<string, string> = {
   "その他": "そのた",
 };
 
+export type SymptomChip = {
+  value: string;
+  label: string;
+  hiraganaLabel: string;
+};
+
+export const KIOSK_SYMPTOM_CHIPS: readonly SymptomChip[] = [
+  { value: "寝不足", label: "寝不足", hiraganaLabel: "ねぶそく" },
+  { value: "頭痛", label: "頭痛", hiraganaLabel: "ずつう" },
+  { value: "腹痛・胃腸", label: "腹痛・胃腸", hiraganaLabel: "ふくつう・いちょう" },
+  { value: "だるさ", label: "だるさ", hiraganaLabel: "だるさ" },
+  { value: "めまい", label: "めまい", hiraganaLabel: "めまい" },
+  { value: "気圧・天気", label: "気圧・天気", hiraganaLabel: "きあつ・てんき" },
+  { value: "気分・不安", label: "気分・不安", hiraganaLabel: "きぶん・ふあん" },
+  { value: "風邪・発熱", label: "風邪・発熱", hiraganaLabel: "かぜ・はつねつ" },
+  { value: "その他", label: "その他", hiraganaLabel: "そのた" },
+] as const;
+
+export function parseSymptomCategories(raw: string): string[] {
+  return raw
+    .split("、")
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+export function toggleSymptomCategory(raw: string, item: string): string {
+  const current = parseSymptomCategories(raw);
+  const exists = current.includes(item);
+  const next = exists ? current.filter(s => s !== item) : [...current, item];
+  return next.join("、");
+}
+
 export function symptomOptionLabel(option: string, hiraganaMode = false): string {
   if (!hiraganaMode) return option;
   return SYMPTOM_HIRAGANA_LABELS[option] ?? option;

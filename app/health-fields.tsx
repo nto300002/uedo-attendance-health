@@ -1,7 +1,15 @@
 "use client";
-import { useEffect } from "react";
-import { HeartPulse, Trash2, X } from "lucide-react";
-import { HEALTH_LEVELS, SYMPTOM_OPTIONS, isUnhealthyScore, symptomOptionLabel } from "@/lib/health";
+import { useEffect, useState } from "react";
+import { Check, HeartPulse, MessageSquarePlus, Trash2, X } from "lucide-react";
+import {
+  HEALTH_LEVELS,
+  KIOSK_SYMPTOM_CHIPS,
+  SYMPTOM_OPTIONS,
+  isUnhealthyScore,
+  parseSymptomCategories,
+  symptomOptionLabel,
+  toggleSymptomCategory,
+} from "@/lib/health";
 
 export type HealthDraft = {
   healthScore: number | null;
@@ -24,6 +32,7 @@ export function HealthFormFields({
   allowClearScore = false,
   idPrefix = "health",
   hiraganaMode = false,
+  kioskMode = false,
 }: {
   value: HealthDraft;
   onChange: (next: HealthDraft) => void;
@@ -31,11 +40,15 @@ export function HealthFormFields({
   allowClearScore?: boolean;
   idPrefix?: string;
   hiraganaMode?: boolean;
+  kioskMode?: boolean;
 }) {
+  const [memoOpen, setMemoOpen] = useState(false);
   const showSymptomDropdown = isUnhealthyScore(value.healthScore);
+  const selectedSymptoms = parseSymptomCategories(value.symptomCategory);
+  const showMemoArea = !kioskMode || memoOpen || selectedSymptoms.includes("その他") || value.symptomDetail.trim().length > 0;
 
   return (
-    <>
+    <div className={kioskMode ? "kiosk-health-fields" : undefined}>
       <div className="form-block">
         <label>{hiraganaMode ? "たいちょう（5だんかい・よいじゅん）" : "体調（5段階・良い順）"}</label>
         <div className="health-scale-gauge" aria-hidden="true">
@@ -78,73 +91,146 @@ export function HealthFormFields({
 
       {showSymptomDropdown && (
         <div className="form-block">
-          <label htmlFor={`${idPrefix}-symptom`}>
-            {hiraganaMode ? "ふちょうのげんいん・しょうじょう（にんい）" : "不調の原因・症状（任意）"}
+          <label htmlFor={kioskMode ? undefined : `${idPrefix}-symptom`}>
+            {kioskMode
+              ? hiraganaMode
+                ? "ふちょうの げんいん（いくつでも えらべます・にんい）"
+                : "不調の原因（複数選択可・任意）"
+              : hiraganaMode
+                ? "ふちょうのげんいん・しょうじょう（にんい）"
+                : "不調の原因・症状（任意）"}
           </label>
-          <select
-            id={`${idPrefix}-symptom`}
-            value={value.symptomCategory}
-            onChange={e => onChange({ ...value, symptomCategory: e.target.value })}
-            disabled={disabled}
-          >
-            <option value="">{hiraganaMode ? "（えらばない）" : "（選択なし）"}</option>
-            {SYMPTOM_OPTIONS.map(option => (
-              <option key={option} value={option}>
-                {symptomOptionLabel(option, hiraganaMode)}
-              </option>
-            ))}
-          </select>
+          {kioskMode ? (
+            <div className="kiosk-symptom-chips" role="group" aria-label={hiraganaMode ? "ふちょうの げんいん" : "不調の原因"}>
+              {KIOSK_SYMPTOM_CHIPS.map(chip => {
+                const active = selectedSymptoms.includes(chip.value);
+                return (
+                  <button
+                    key={chip.value}
+                    type="button"
+                    className={`kiosk-symptom-chip ${active ? "active" : ""}`}
+                    aria-pressed={active}
+                    disabled={disabled}
+                    onClick={() => {
+                      const nextCat = toggleSymptomCategory(value.symptomCategory, chip.value);
+                      onChange({ ...value, symptomCategory: nextCat });
+                    }}
+                  >
+                    {active && <Check size={16} strokeWidth={3} />}
+                    <span>{hiraganaMode ? chip.hiraganaLabel : chip.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <select
+              id={`${idPrefix}-symptom`}
+              value={value.symptomCategory}
+              onChange={e => onChange({ ...value, symptomCategory: e.target.value })}
+              disabled={disabled}
+            >
+              <option value="">{hiraganaMode ? "（えらばない）" : "（選択なし）"}</option>
+              {SYMPTOM_OPTIONS.map(option => (
+                <option key={option} value={option}>
+                  {symptomOptionLabel(option, hiraganaMode)}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       )}
 
-      <div className="form-block">
-        <label htmlFor={`${idPrefix}-symptom-detail`}>
-          {showSymptomDropdown
-            ? hiraganaMode
-              ? "ふちょうのしょうさい・メモ（にんい）"
-              : "不調の詳細・備考（任意）"
-            : hiraganaMode
-              ? "メモ（じゆうきにゅう・にんい）"
-              : "備考（自由記述・任意）"}
-        </label>
-        <textarea
-          id={`${idPrefix}-symptom-detail`}
-          value={value.symptomDetail}
-          onChange={e => onChange({ ...value, symptomDetail: e.target.value })}
-          disabled={disabled}
-          maxLength={500}
-          rows={3}
-          placeholder={
-            showSymptomDropdown
-              ? hiraganaMode
-                ? "ぐたいてきなしょうじょうやげんいん（てんこう、すいみん、ストレスなど）があればかけます"
-                : "具体的な症状や原因（天候、睡眠、ストレスなど）があれば記入できます"
-              : hiraganaMode
-                ? "たいちょうメモやつたえておきたいことがあればじゆうにかけます"
-                : "体調メモや伝えておきたいことがあれば自由に記入できます"
-          }
-        />
-      </div>
-
-      <div className="form-block">
-        <label className={`interview-check ${value.wantsInterview ? "checked" : ""}`}>
-          <input
-            type="checkbox"
-            checked={value.wantsInterview}
-            onChange={e => onChange({ ...value, wantsInterview: e.target.checked })}
+      {kioskMode ? (
+        <div className="kiosk-bottom-row">
+          <label className={`interview-check kiosk-interview-check ${value.wantsInterview ? "checked" : ""}`}>
+            <input
+              type="checkbox"
+              checked={value.wantsInterview}
+              onChange={e => onChange({ ...value, wantsInterview: e.target.checked })}
+              disabled={disabled}
+            />
+            <span>
+              <b>{hiraganaMode ? "しょくいんとの めんだんを きぼうする" : "職員との面談を希望する"}</b>
+            </span>
+          </label>
+          <button
+            type="button"
+            className={`kiosk-memo-toggle ${showMemoArea ? "open" : ""}`}
             disabled={disabled}
+            onClick={() => setMemoOpen(open => !open)}
+          >
+            <MessageSquarePlus size={18} />
+            <span>
+              {showMemoArea
+                ? hiraganaMode
+                  ? "メモを とじる"
+                  : "メモを閉じる"
+                : hiraganaMode
+                  ? "メモを かく（にんい）"
+                  : "メモを書く（任意）"}
+            </span>
+          </button>
+        </div>
+      ) : null}
+
+      {showMemoArea && (
+        <div className="form-block">
+          <label htmlFor={`${idPrefix}-symptom-detail`}>
+            {showSymptomDropdown
+              ? hiraganaMode
+                ? "ふちょうのしょうさい・メモ（にんい）"
+                : "不調の詳細・備考（任意）"
+              : hiraganaMode
+                ? "メモ（じゆうきにゅう・にんい）"
+                : "備考（自由記述・任意）"}
+          </label>
+          <textarea
+            id={`${idPrefix}-symptom-detail`}
+            value={value.symptomDetail}
+            onChange={e => onChange({ ...value, symptomDetail: e.target.value })}
+            disabled={disabled}
+            maxLength={500}
+            rows={kioskMode ? 2 : 3}
+            lang="ja"
+            inputMode="text"
+            enterKeyHint="done"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder={
+              showSymptomDropdown
+                ? hiraganaMode
+                  ? "ぐたいてきなしょうじょうやげんいん（てんこう、すいみん、ストレスなど）があればかけます"
+                  : "具体的な症状や原因（天候、睡眠、ストレスなど）があれば記入できます"
+                : hiraganaMode
+                  ? "たいちょうメモやつたえておきたいことがあればじゆうにかけます"
+                  : "体調メモや伝えておきたいことがあれば自由に記入できます"
+            }
           />
-          <span>
-            <b>{hiraganaMode ? "しょくいんとのめんだんをきぼうする" : "職員との面談を希望する"}</b>
-            <small>
-              {hiraganaMode
-                ? "そうだんしたいことがあるばあいはチェックしてください"
-                : "相談したいことがある場合はチェックしてください"}
-            </small>
-          </span>
-        </label>
-      </div>
-    </>
+        </div>
+      )}
+
+      {!kioskMode && (
+        <div className="form-block">
+          <label className={`interview-check ${value.wantsInterview ? "checked" : ""}`}>
+            <input
+              type="checkbox"
+              checked={value.wantsInterview}
+              onChange={e => onChange({ ...value, wantsInterview: e.target.checked })}
+              disabled={disabled}
+            />
+            <span>
+              <b>{hiraganaMode ? "しょくいんとのめんだんをきぼうする" : "職員との面談を希望する"}</b>
+              <small>
+                {hiraganaMode
+                  ? "そうだんしたいことがあるばあいはチェックしてください"
+                  : "相談したいことがある場合はチェックしてください"}
+              </small>
+            </span>
+          </label>
+        </div>
+      )}
+    </div>
   );
 }
 
