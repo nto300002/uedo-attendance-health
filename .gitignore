@@ -47,3 +47,6 @@ yarn-error.log*
 # Static demo build artifacts
 demo/node_modules
 demo/dist
+
+# Local release quality gate state (do not commit)
+.release-gate.json

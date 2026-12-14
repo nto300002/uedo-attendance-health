@@ -1,0 +1,199 @@
+{
+  "spec_version": "1.0",
+  "id": "kiosk-health-checkin",
+  "status": "locked",
+  "purpose": "共通端末（kiosk）からの当日体調チェックイン送信（5段階評価・不調時の複数原因チップ選択・詳細メモ・面談希望・自動リセット）の入力契約・状態遷移・エラー条件を厳密に定義する",
+  "source_doc": "docs/design/kiosk-health-checkin-state-transition.md",
+  "types": {
+    "KioskCheckinState": {
+      "kind": "enum",
+      "values": ["IDLE", "MEMBER_SELECTED", "SCORE_HEALTHY", "SCORE_UNHEALTHY", "SUBMITTING"]
+    },
+    "HealthScore": {
+      "kind": "enum",
+      "values": ["1", "2", "3", "4", "5"]
+    },
+    "KioskSymptomChip": {
+      "kind": "enum",
+      "values": ["寝不足", "頭痛", "腹痛・胃腸", "だるさ", "めまい", "気圧・天気", "気分・不安", "風邪・発熱", "その他"]
+    },
+    "KioskSubmitInput": {
+      "kind": "object",
+      "fields": {
+        "userId": "string(1..128)",
+        "date": "YYYY-MM-DD",
+        "healthScore": "integer(1..5)",
+        "symptomCategory": "string(0..200)",
+        "symptomDetail": "string(0..500)",
+        "wantsInterview": "boolean"
+      }
+    },
+    "KioskSubmitOutput": {
+      "kind": "object",
+      "fields": {
+        "ok": "boolean",
+        "memberName": "string(1..80)"
+      }
+    }
+  },
+  "errors": {
+    "UNAUTHORIZED": {
+      "code": 401,
+      "condition": "未ログインセッションである"
+    },
+    "FORBIDDEN": {
+      "code": 403,
+      "condition": "ログインユーザーのロールが kiosk 以外である"
+    },
+    "INVALID_REQUEST": {
+      "code": 400,
+      "condition": "userIdが空、またはdateが不正形式、またはdateがJST当日±1日ウィンドウ外である"
+    },
+    "INVALID_HEALTH_FIELDS": {
+      "code": 400,
+      "condition": "healthScoreが1〜5の整数以外、またはsymptomCategoryに未許可トークンを含む、またはsymptomDetailが500文字超、またはwantsInterviewがboolean以外である"
+    },
+    "MEMBER_NOT_FOUND": {
+      "code": 404,
+      "condition": "userIdに一致するparticipantロールの利用者が存在しない"
+    }
+  },
+  "states": {
+    "initial": "IDLE",
+    "all": ["IDLE", "MEMBER_SELECTED", "SCORE_HEALTHY", "SCORE_UNHEALTHY", "SUBMITTING"],
+    "transitions": [
+      {
+        "from": "IDLE",
+        "event": "selectMember",
+        "to": "MEMBER_SELECTED",
+        "effects": ["selectedUserId = member.id", "hiraganaMode = member.preferHiragana", "draft = emptyHealthDraft"]
+      },
+      {
+        "from": "MEMBER_SELECTED",
+        "event": "selectHealthyScore",
+        "to": "SCORE_HEALTHY",
+        "effects": ["draft.healthScore in {4, 5}", "draft.symptomCategory = ''"]
+      },
+      {
+        "from": "MEMBER_SELECTED",
+        "event": "selectUnhealthyScore",
+        "to": "SCORE_UNHEALTHY",
+        "effects": ["draft.healthScore in {1, 2, 3}"]
+      },
+      {
+        "from": "SCORE_UNHEALTHY",
+        "event": "toggleSymptomChip",
+        "to": "SCORE_UNHEALTHY",
+        "effects": ["draft.symptomCategory = toggleUnique(draft.symptomCategory, chip, delimiter='、')"]
+      },
+      {
+        "from": "SCORE_UNHEALTHY",
+        "event": "selectHealthyScore",
+        "to": "SCORE_HEALTHY",
+        "effects": ["draft.healthScore in {4, 5}", "draft.symptomCategory = ''"]
+      },
+      {
+        "from": "SCORE_HEALTHY",
+        "event": "selectUnhealthyScore",
+        "to": "SCORE_UNHEALTHY",
+        "effects": ["draft.healthScore in {1, 2, 3}"]
+      },
+      {
+        "from": "SCORE_HEALTHY",
+        "event": "submit",
+        "to": "SUBMITTING",
+        "effects": ["POST /api/kiosk/health"]
+      },
+      {
+        "from": "SCORE_UNHEALTHY",
+        "event": "submit",
+        "to": "SUBMITTING",
+        "effects": ["POST /api/kiosk/health"]
+      },
+      {
+        "from": "SUBMITTING",
+        "event": "submitSuccess",
+        "to": "IDLE",
+        "effects": ["selectedUserId = ''", "hiraganaMode = false", "draft = emptyHealthDraft", "showSuccessToast"]
+      },
+      {
+        "from": "SUBMITTING",
+        "event": "submitError",
+        "to": "SCORE_UNHEALTHY",
+        "effects": ["showErrorToast", "preserveDraft"]
+      }
+    ]
+  },
+  "contracts": [
+    {
+      "name": "postKioskHealth",
+      "input": "KioskSubmitInput",
+      "output": "KioskSubmitOutput",
+      "pre": [
+        "session.role == 'kiosk' else FORBIDDEN",
+        "isValidDate(input.date) && isWithinJstTodayWindow(input.date) else INVALID_REQUEST",
+        "1 <= input.healthScore <= 5 else INVALID_HEALTH_FIELDS",
+        "all(token in VALID_SYMPTOMS for token in split(input.symptomCategory, '、')) else INVALID_HEALTH_FIELDS",
+        "length(input.symptomDetail) <= 500 else INVALID_HEALTH_FIELDS",
+        "exists(User, id=input.userId, role='participant') else MEMBER_NOT_FOUND"
+      ],
+      "post": [
+        "entries(user_id=input.userId, date=input.date).health_score == input.healthScore",
+        "entries(user_id=input.userId, date=input.date).health_source == 'kiosk'",
+        "input.healthScore >= 4 => entries.symptom_category == ''",
+        "input.healthScore <= 3 => entries.symptom_category == join(unique(split(input.symptomCategory, '、')), '、')"
+      ],
+      "invariants": [
+        "entries.symptom_detail.length <= 500",
+        "other_members_health_records_not_exposed_in_kiosk_ui == true"
+      ],
+      "errors": ["UNAUTHORIZED", "FORBIDDEN", "INVALID_REQUEST", "INVALID_HEALTH_FIELDS", "MEMBER_NOT_FOUND"]
+    }
+  ],
+  "examples": [
+    {
+      "name": "体調2で複数原因チップとメモを送信すると200で保存される",
+      "given": { "role": "kiosk", "member": { "id": "u-1", "role": "participant", "name": "秋山 蓮" } },
+      "when": {
+        "userId": "u-1",
+        "date": "2026-12-11",
+        "healthScore": 2,
+        "symptomCategory": "寝不足、頭痛、その他",
+        "symptomDetail": "テスト確認",
+        "wantsInterview": false
+      },
+      "expect": { "ok": true, "memberName": "秋山 蓮", "savedSymptomCategory": "寝不足、頭痛、その他" }
+    },
+    {
+      "name": "体調4の場合はsymptomCategoryが空文字に正規化されて保存される",
+      "given": { "role": "kiosk", "member": { "id": "u-1", "role": "participant", "name": "秋山 蓮" } },
+      "when": {
+        "userId": "u-1",
+        "date": "2026-12-11",
+        "healthScore": 4,
+        "symptomCategory": "寝不足",
+        "symptomDetail": "",
+        "wantsInterview": false
+      },
+      "expect": { "ok": true, "savedSymptomCategory": "" }
+    },
+    {
+      "name": "未許可の原因トークンを含む場合は400 INVALID_HEALTH_FIELDSを返す",
+      "given": { "role": "kiosk", "member": { "id": "u-1", "role": "participant", "name": "秋山 蓮" } },
+      "when": {
+        "userId": "u-1",
+        "date": "2026-12-11",
+        "healthScore": 2,
+        "symptomCategory": "寝不足、不正な症状",
+        "symptomDetail": "",
+        "wantsInterview": false
+      },
+      "expect": { "ok": false, "error": "INVALID_HEALTH_FIELDS" }
+    }
+  ],
+  "out_of_scope": [
+    "個人ログイン画面（/api/entries）の予定入力フロー",
+    "職員・管理者による /setting 画面からの他者体調編集フロー"
+  ],
+  "open_questions": []
+}
