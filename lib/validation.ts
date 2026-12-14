@@ -1,6 +1,10 @@
-import { healthScoreToLabel, SYMPTOM_OPTIONS } from "./health";
+import { healthScoreToLabel, KIOSK_SYMPTOM_CHIPS, parseSymptomCategories, SYMPTOM_OPTIONS } from "./health";
 
-export const VALID_SYMPTOMS = new Set<string>(["", ...SYMPTOM_OPTIONS]);
+export const VALID_SYMPTOMS = new Set<string>([
+  "",
+  ...SYMPTOM_OPTIONS,
+  ...KIOSK_SYMPTOM_CHIPS.map(chip => chip.value),
+]);
 
 export function isValidDate(value: unknown): value is string {
   return (
@@ -44,8 +48,12 @@ export function parseHealthFields(
 
   const isUnhealthy = healthScore !== null && healthScore <= 3;
   const rawSymptomCategory = typeof body.symptomCategory === "string" ? body.symptomCategory.trim() : "";
-  const symptomCategory = isUnhealthy ? rawSymptomCategory : "";
-  if (!VALID_SYMPTOMS.has(symptomCategory)) return null;
+  let symptomCategory = "";
+  if (isUnhealthy && rawSymptomCategory) {
+    const parts = parseSymptomCategories(rawSymptomCategory);
+    if (parts.length === 0 || parts.some(part => !VALID_SYMPTOMS.has(part))) return null;
+    symptomCategory = Array.from(new Set(parts)).join("、");
+  }
 
   const symptomDetail = typeof body.symptomDetail === "string" ? body.symptomDetail.trim() : "";
   if (symptomDetail.length > 500) return null;
